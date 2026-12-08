@@ -1,0 +1,56 @@
+---
+import { sitePath } from '../lib/site';
+
+interface Props {
+  institution: 'inu' | 'unist';
+  size?: 'regular' | 'compact';
+  align?: 'start' | 'center' | 'end';
+  showName?: boolean;
+}
+
+const { institution, size = 'regular', align = 'center', showName = false } = Astro.props;
+const institutions = {
+  inu: {
+    path: 'images/institutions/inu.png',
+    name: 'Incheon National University',
+    width: 1035,
+    height: 579,
+  },
+  unist: {
+    path: 'images/institutions/unist.png',
+    name: 'Ulsan National Institute of Science and Technology (UNIST)',
+    width: 169,
+    height: 29,
+  },
+};
+const mark = institutions[institution];
+---
+<span class:list={['institution-mark', size, { 'with-name': showName }]} data-institution={institution}>
+  <span class={'mark-slot align-' + align}>
+    <img src={sitePath(mark.path)} alt={showName ? '' : mark.name}
+      width={mark.width} height={mark.height} loading="lazy" decoding="async" />
+  </span>
+  {showName && <span class="institution-name">{mark.name}</span>}
+</span>
+
+<style>
+  .institution-mark { display: inline-flex; align-items: center; gap: 18px; max-width: 100%; }
+  .mark-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 1 176px;
+    width: 176px;
+    height: 76px;
+    max-width: 100%;
+  }
+  .mark-slot.align-start { justify-content: flex-start; }
+  .mark-slot.align-end { justify-content: flex-end; }
+  img { width: 160px; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; filter: none; mix-blend-mode: normal; }
+  [data-institution='inu'] img { width: 112px; }
+  .compact .mark-slot { flex-basis: 128px; width: 128px; height: 56px; }
+  .compact img { width: 116px; }
+  .compact[data-institution='inu'] img { width: 82px; }
+  .institution-name { font-size: 17px; line-height: 1.4; max-width: 36ch; }
+  .compact .institution-name { font-size: 16px; }
+</style>

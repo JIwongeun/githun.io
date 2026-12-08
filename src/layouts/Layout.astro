@@ -1,0 +1,185 @@
+---
+import '@fontsource-variable/dm-sans/wght.css';
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/instrument-serif/latin-400-italic.css';
+import '../styles/site.css';
+import { sitePath } from '../lib/site';
+import { cvPath } from '../lib/local-cv';
+import { cvSections } from '../data/cv';
+import { frontmatter as profile } from '../content/about.md';
+
+const description = 'The academic CV of Wongeun Ji, a computer science undergraduate at Incheon National University.';
+const pageTitle = 'Wongeun Ji — Curriculum Vitae';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f5f5" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" href={sitePath('favicon.svg')} type="image/svg+xml" />
+  </head>
+  <body id="top">
+    <a class="skip" href="#education">Skip to CV</a>
+    <main id="main" tabindex="-1">
+      <slot name="cover" />
+      <div class="canvas">
+        <header class="masthead" id="contents">
+          <a class="signature" href="#top" aria-label="Wongeun Ji, back to top">{profile.name}</a>
+          <div class="masthead-tools">
+            <nav aria-label="CV sections" class="nav-links">
+              {cvSections.map(section => <a href={'#' + section.slug}><span>{section.title}</span></a>)}
+            </nav>
+            {cvPath && <a class="masthead-pdf" href={cvPath} aria-label="Open curriculum vitae as a PDF">CV (PDF)</a>}
+          </div>
+        </header>
+        <slot />
+      </div>
+    </main>
+    <div class="canvas">
+      <footer class="cv-footer" aria-labelledby="contact-title">
+        <div class="footer-contact">
+          <h2 id="contact-title">Contact</h2>
+          <a class="footer-email" href={'mailto:' + profile.email}>{profile.email}</a>
+        </div>
+        <div class="footer-index">
+          <div class="footer-links">
+            <a href={profile.github}>GitHub</a>
+            {cvPath && <a href={cvPath}>CV (PDF)</a>}
+            <a href="#top">Back to cover <span aria-hidden="true">↑</span></a>
+          </div>
+          <small>© {profile.name}</small>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>
+<script>
+  const masthead = document.querySelector<HTMLElement>('.masthead')!;
+  const navigation = masthead.querySelector<HTMLElement>('nav')!;
+  const links = [...navigation.querySelectorAll<HTMLAnchorElement>('a')];
+  const sections = [...document.querySelectorAll<HTMLElement>('[data-cv-section]')];
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const revealItems = [...document.querySelectorAll<HTMLElement>('[data-reveal]')];
+  const pendingReveals = new Set<HTMLElement>();
+  const completedReveals = new Set<HTMLElement>();
+  let revealObserver: IntersectionObserver | null = null;
+  let lastSection = '';
+  let scheduled = false;
+
+  function markSection() {
+    scheduled = false;
+    const readingLine = masthead.offsetHeight + 25;
+    for (const item of pendingReveals) {
+      if (item.getBoundingClientRect().bottom <= readingLine) revealItem(item);
+    }
+    let current = '';
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top > readingLine) break;
+      current = section.id;
+    }
+    if (current === lastSection) return;
+    lastSection = current;
+    for (const link of links) {
+      if (link.hash.slice(1) === current) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
+  }
+
+  function queueUpdate() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(markSection);
+  }
+
+  function revealLinkedEntry() {
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (!target) return;
+    const notes = target.querySelector<HTMLDetailsElement>(':scope:is(.cv-entry, .internship-record) .cv-disclosure');
+    if (notes) notes.open = true;
+    revealTarget(target);
+  }
+
+  function revealItem(item: HTMLElement, animate = false, delay = 0) {
+    pendingReveals.delete(item);
+    completedReveals.add(item);
+    revealObserver?.unobserve(item);
+    if (animate && !motion.matches) {
+      item.style.setProperty('--reveal-delay', delay + 'ms');
+      item.dataset.revealState = 'shown';
+    } else {
+      item.removeAttribute('data-reveal-state');
+      item.style.removeProperty('--reveal-delay');
+    }
+  }
+
+  function revealTarget(target: HTMLElement) {
+    if (!target.closest('.cv-sections')) return;
+    const item = target.closest<HTMLElement>('[data-reveal]');
+    if (item) revealItem(item);
+    const sectionJump = target.matches('[data-cv-section], .other-group');
+    for (const descendant of target.querySelectorAll<HTMLElement>('[data-reveal]')) {
+      const rect = descendant.getBoundingClientRect();
+      const visible = rect.top < window.innerHeight && rect.bottom > masthead.offsetHeight;
+      if (!sectionJump || descendant.parentElement === target || visible) revealItem(descendant);
+    }
+  }
+
+  function prepareReveals() {
+    revealObserver?.disconnect();
+    if (motion.matches || !('IntersectionObserver' in window)) {
+      revealItems.forEach(item => revealItem(item));
+      return;
+    }
+    revealObserver = new IntersectionObserver(records => {
+      const entering = records.filter(record => record.isIntersecting);
+      entering.sort((a, b) => revealItems.indexOf(a.target as HTMLElement) - revealItems.indexOf(b.target as HTMLElement));
+      entering.forEach((record, index) => {
+        revealItem(record.target as HTMLElement, true, Math.min(index, 2) * 90);
+      });
+    }, { rootMargin: '0px 0px -24px 0px', threshold: 0 });
+    for (const item of revealItems) {
+      if (completedReveals.has(item)) continue;
+      // Prepare only content below the viewport so existing text never flashes away.
+      if (item.getBoundingClientRect().top >= window.innerHeight) {
+        pendingReveals.add(item);
+        item.dataset.revealState = 'pending';
+        revealObserver.observe(item);
+      } else {
+        revealItem(item);
+      }
+    }
+  }
+
+  const sizes = new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--masthead-height', masthead.offsetHeight + 'px');
+    queueUpdate();
+  });
+  sizes.observe(masthead);
+
+  prepareReveals();
+  motion.addEventListener('change', prepareReveals);
+  document.addEventListener('focusin', event => {
+    if (event.target instanceof HTMLElement) revealTarget(event.target);
+  });
+  window.addEventListener('scroll', queueUpdate, { passive: true });
+  window.addEventListener('pageshow', () => {
+    for (const item of pendingReveals) {
+      if (item.getBoundingClientRect().top < window.innerHeight) revealItem(item);
+    }
+    queueUpdate();
+  });
+  window.addEventListener('hashchange', revealLinkedEntry);
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.research-evidence a')) {
+    link.addEventListener('click', () => {
+      if (link.hash === window.location.hash) revealLinkedEntry();
+    });
+  }
+  document.addEventListener('toggle', queueUpdate, true);
+  revealLinkedEntry();
+  markSection();
+</script>

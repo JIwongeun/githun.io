@@ -1,0 +1,140 @@
+---
+import { cvSections, type CvEntry } from '../data/cv';
+
+interface Props { entries: CvEntry[]; }
+const { entries } = Astro.props;
+const experiences = new Map<string, CvEntry>();
+for (const section of cvSections) {
+  for (const entry of section.entries) {
+    const id = entry.projectSlug ?? entry.anchor;
+    if (id) experiences.set(id, entry);
+  }
+}
+const topics = entries.map(entry => ({
+  entry,
+  relatedExperiences: (entry.relatedExperienceIds ?? []).flatMap(id => {
+    const experience = experiences.get(id);
+    return experience ? [{ id, title: experience.title }] : [];
+  }),
+}));
+---
+{entries.length > 0 && (
+  <fieldset class="interest-reader" aria-labelledby="research-interests-title" data-reveal
+    style={'--topic-count: ' + entries.length}>
+    {topics.map(({ entry, relatedExperiences }, index) => (
+      <Fragment>
+        <input class="topic-choice" type="radio" id={'topic-' + index} name="research-topic"
+          aria-controls={'question-' + index} checked={index === 0} />
+        <label for={'topic-' + index} class="topic-label" id={'topic-label-' + index}
+          style={'grid-row: ' + (index + 1)}>{entry.title}</label>
+        <article class="research-question" id={'question-' + index} aria-labelledby={'topic-label-' + index}>
+          <h3>{entry.researchQuestion ?? entry.title}</h3>
+          {entry.period && <p>{entry.period}</p>}
+          {entry.subtitle && <p>{entry.subtitle}</p>}
+          {entry.details?.map(detail => <p>{detail}</p>)}
+          {relatedExperiences.length > 0 && (
+            <nav class="research-evidence" aria-label={'Related experience for ' + entry.title}>
+              <p class="experience-label">Related experience</p>
+              <ul>{relatedExperiences.map(experience => <li><a href={'#' + experience.id}>{experience.title}</a></li>)}</ul>
+            </nav>
+          )}
+        </article>
+      </Fragment>
+    ))}
+  </fieldset>
+)}
+
+<style>
+  .interest-reader {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, .42fr) minmax(0, 1fr);
+    grid-template-rows: repeat(var(--topic-count), max-content) minmax(0, 1fr);
+    column-gap: var(--column-gap, clamp(40px, 5vw, 80px));
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+  .topic-choice {
+    position: absolute;
+    width: 1px; height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .topic-label {
+    grid-column: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    justify-self: stretch;
+    min-height: 44px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: clamp(17px, 1.35vw, 21px);
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+  }
+  .topic-label::before {
+    content: '';
+    width: 12px; height: 1px; flex: none;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+  .topic-choice:checked + .topic-label { color: var(--ink); }
+  .topic-choice:checked + .topic-label::before { transform: scaleX(1); }
+  .topic-label:hover { color: var(--ink); }
+  .topic-label:active { color: var(--accent); }
+  .topic-choice:focus-visible + .topic-label { outline: 2px solid var(--accent); outline-offset: -3px; }
+  .topic-choice:disabled + .topic-label { opacity: .55; cursor: not-allowed; }
+
+  /* Overlapping grid cells reserve enough room for the longest question. */
+  .research-question {
+    grid-area: 1 / 2 / -1 / 3;
+    min-width: 0;
+    visibility: hidden;
+    text-align: left;
+    padding: 8px 0 0;
+  }
+  .topic-choice:checked + .topic-label + .research-question { visibility: visible; }
+  .research-question h3 {
+    min-width: 0;
+    overflow-wrap: break-word;
+    max-width: 25ch;
+    margin: 0;
+    font: 400 clamp(42px, 4.35vw, 72px)/1.06 var(--serif);
+    letter-spacing: -.025em;
+    text-wrap: balance;
+  }
+  .research-question p {
+    max-width: 52ch;
+    margin: 24px 0 0;
+    color: var(--body-ink);
+    font-size: clamp(16px, 1.2vw, 19px);
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+  .research-evidence { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); max-width: 60ch; }
+  .research-evidence .experience-label { margin: 0 0 12px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+  .research-evidence ul { list-style: none; margin: 0; padding: 0; }
+  .research-evidence li + li { margin-top: 8px; }
+  .research-evidence a { font-size: 16px; line-height: 1.5; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+  .research-evidence a:is(:hover, :focus-visible) { color: var(--accent); text-decoration-color: currentColor; }
+  .research-evidence a:active { opacity: .75; }
+  @media (prefers-reduced-motion: no-preference) {
+    .topic-label::before { transition: transform 160ms ease-out; }
+    .topic-choice:checked + .topic-label + .research-question { animation: turn-question 230ms ease-out; }
+    @keyframes turn-question { from { opacity: .48; transform: translateY(3px); } }
+  }
+  @media print {
+    .interest-reader { display: block; }
+    .topic-choice, .topic-label::before { display: none; }
+    .topic-label { display: block; text-align: left; min-height: 0; border: 0; padding: 8pt 0 0; font-weight: 600; }
+    .research-question { visibility: visible; text-align: left; padding: 4pt 0 8pt; }
+    .research-question h3 { max-width: none; margin: 0; font-size: 21pt; }
+    .research-question p { max-width: none; margin: 4pt 0 0; }
+  }
+</style>

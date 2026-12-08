@@ -1,0 +1,552 @@
+---
+import { imagePath } from '../lib/site';
+import { cvSections } from '../data/cv';
+import { Content as Biography, frontmatter as profile } from '../content/about.md';
+import PrintInscription from './PrintInscription.astro';
+
+const localPhone = import.meta.env.DEV ? import.meta.env.LOCAL_CONTACT_PHONE?.trim() : undefined;
+
+const photographs = new Map([
+  ['education', { image: 'light', description: 'An oblique band of sunlight on pale stone.', width: 873, height: 362 }],
+  ['internships', { image: 'wire', description: 'Two fine shadows crossing a pale surface.', width: 289, height: 286 }],
+  ['projects', { image: 'vellum', description: 'A pencil trace beneath translucent paper.', width: 499, height: 351 }],
+  ['research-interests', { image: 'fold', description: 'A thin highlight on a dark fold.', width: 269, height: 505 }],
+]);
+const plates = cvSections.flatMap(({ slug, title }) => {
+  const photo = photographs.get(slug);
+  return photo ? [{ ...photo, target: slug, title }] : [];
+});
+---
+<section class="gallery-cover" id="about" aria-labelledby="cover-name" style={`--stone: url("${imagePath('gallery-wall')}")`}>
+  <div class="cover-identity">
+    <div class="identity-contact">
+      <p class="curator-credit">Curated by</p>
+      <h1 id="cover-name">
+        <button class="contact-trigger" type="button" aria-expanded="false" aria-controls="contact-card" aria-label={profile.name + ', show contact information'}>
+          <span class="curator-name">{profile.name}<span class="name-period">.</span></span>
+          <span class="contact-cue" aria-hidden="true">Contact</span>
+        </button>
+      </h1>
+      <div class="contact-card" id="contact-card" role="region" aria-label="Contact information" hidden>
+        <img class="contact-portrait" src={imagePath(profile.portrait)} alt={profile.name} width="112" height="145" />
+        <div class="contact-content">
+          <div class="contact-row">
+            <span class="contact-label">Email</span>
+            <button type="button" class="contact-copy" data-copy={profile.email} aria-label="Copy email address">
+              <span class="contact-value">{profile.email}</span><span class="copy-action">Copy</span>
+            </button>
+          </div>
+          {localPhone && <div class="contact-row">
+            <span class="contact-label">Phone</span>
+            <button type="button" class="contact-copy" data-copy={localPhone} aria-label="Copy phone number">
+              <span class="contact-value">{localPhone}</span><span class="copy-action">Copy</span>
+            </button>
+          </div>}
+          <p class="contact-feedback" aria-live="polite" aria-atomic="true"></p>
+          <noscript><p class="contact-manual-copy">Select a contact value to copy it.</p></noscript>
+        </div>
+      </div>
+    </div>
+    <div id="profile-intro">
+      <a class="intro-link" href="#research-interests" aria-labelledby="intro-destination">
+        <Biography />
+        <span class="intro-destination" id="intro-destination">Explore research interests <span aria-hidden="true">↘</span></span>
+      </a>
+    </div>
+  </div>
+  <div class="gallery-hangings">
+    {plates.map(plate => (
+      <a class={'cover-plate plate-' + plate.image} href={'#' + plate.target}
+        aria-label={plate.title} aria-description={plate.description}>
+        <span class="print-mount">
+          <picture>
+            {plate.image !== 'light' && (
+              <source media="screen and (min-width: 900px) and (prefers-reduced-motion: no-preference)"
+                type="image/webp" srcset={imagePath(plate.image + '-motion')} />
+            )}
+            <img src={imagePath(plate.image)} alt="" width={plate.width} height={plate.height} fetchpriority={plate.image === 'light' ? 'high' : 'auto'} />
+          </picture>
+          {plate.image === 'light' && <span class="stone-daylight" aria-hidden="true"></span>}
+          <PrintInscription text={plate.title} />
+        </span>
+      </a>
+    ))}
+    <a class="cover-read" href="#education"><span class="read-arrow" aria-hidden="true"></span>Read CV</a>
+  </div>
+</section>
+<noscript>
+  <style is:global>
+    .identity-contact:is(:hover, :focus-within) .contact-card[hidden] { display: grid; opacity: 1; transform: none; }
+    .contact-copy .contact-value { user-select: text; cursor: text; }
+    .contact-card .copy-action { display: none; }
+    .contact-manual-copy { font-size: 12px; color: var(--muted); }
+  </style>
+</noscript>
+
+<style>
+  .gallery-cover {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    display: grid;
+    grid-template-rows: minmax(140px, 1fr) auto;
+    min-height: 100svh;
+    min-height: 100dvh;
+    background-color: var(--paper);
+    background-image: var(--stone);
+    background-size: cover;
+    background-position: center;
+  }
+  .curator-credit { display: none; }
+  .cover-read, .contact-cue, .stone-daylight { display: none; }
+
+  .gallery-hangings {
+    position: relative;
+    z-index: 1;
+    grid-area: 1 / 1;
+  }
+  .cover-identity {
+    grid-area: 2 / 1;
+    align-self: end;
+    display: grid;
+    grid-template-columns: minmax(0, .64fr) minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 5vw;
+    padding: clamp(24px, 4vh, 52px) 6% clamp(32px, 6.5vh, 88px);
+    position: relative;
+    z-index: 3;
+  }
+  h1 {
+    width: max-content;
+    color: var(--ink);
+    font-size: clamp(34px, 4.8vw, 76px);
+    font-weight: 460;
+    line-height: 1;
+    letter-spacing: -.058em;
+    white-space: nowrap;
+  }
+  .identity-contact { position: relative; width: max-content; max-width: 100%; }
+  .contact-trigger { display: inline-block; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+  .contact-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; }
+  .contact-card {
+    position: absolute; top: calc(100% + 22px); left: 0;
+    display: grid;
+    grid-template-columns: clamp(86px, 7.8vw, 112px) minmax(0, 1fr);
+    align-items: start; gap: 24px;
+    width: min(440px, 35vw);
+  }
+  .contact-card[data-contact-state='open'] { opacity: 1; transform: none; }
+  .contact-card[data-contact-state='exiting'] { pointer-events: none; opacity: 0; transform: translateY(-3px); }
+  .contact-card[hidden] { display: none; }
+  .contact-card::after { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; }
+  .contact-portrait { width: 100%; height: auto; object-fit: cover; }
+  .contact-row + .contact-row { margin-top: 16px; }
+  .contact-label { display: block; color: var(--muted); font-size: 12px; line-height: 1.3; margin-bottom: 4px; }
+  .contact-copy { display: inline-flex; gap: 10px; align-items: baseline; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; line-height: 1.45; text-align: left; cursor: pointer; }
+  .contact-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .contact-value { white-space: nowrap; }
+  .copy-action { flex: 0 0 3.7em; color: var(--accent); font-size: 12px; opacity: 0; }
+  .contact-copy:is(:hover, :focus-visible) .copy-action { opacity: 1; }
+  .contact-copy:is(:hover, :focus-visible) .contact-value { text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 4px; }
+  .contact-feedback { color: var(--accent); font-size: 12px; line-height: 1.4; min-height: 1.4em; margin-top: 8px; }
+  .name-period {
+    display: inline-block;
+    width: .103em; height: .103em;
+    margin-left: .035em;
+    vertical-align: .005em;
+    overflow: hidden;
+    color: transparent;
+    text-shadow: none;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+  .identity-contact:is(:hover, :focus-within) .name-period {
+    border-radius: 0;
+    background: radial-gradient(circle at 46% 46%, var(--accent) 47%, transparent 57%) 0 0 / 33.333% 33.333%;
+  }
+  #profile-intro { position: relative; max-width: 67ch; }
+  #profile-intro :global(.research-term) { white-space: nowrap; }
+  #profile-intro :global(p:first-child) {
+    max-width: 36ch;
+    color: var(--ink);
+    font-size: clamp(23px, 2.38vw, 38px);
+    font-weight: 505;
+    line-height: 1.17;
+    letter-spacing: -.036em;
+    text-wrap: pretty;
+  }
+  #profile-intro :global(p + p) {
+    max-width: 58ch;
+    margin-top: .7em;
+    color: var(--body-ink);
+    font-size: clamp(17px, 1.38vw, 22px);
+    line-height: 1.46;
+  }
+  .intro-link { display: block; }
+  .intro-destination {
+    position: absolute;
+    top: 100%; left: 0;
+    display: inline-flex;
+    align-items: baseline;
+    gap: .55em;
+    padding: 8px 0 4px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--accent);
+    opacity: 0;
+    pointer-events: none;
+  }
+  #profile-intro:is(:hover, :focus-within) .intro-destination {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .cover-plate {
+    position: absolute;
+    display: block;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .plate-light { left: 6%; top: 17%; width: 35.8%; height: 59%; }
+  .plate-wire { left: 50.4%; top: 11%; width: 13.8%; height: 32%; }
+  .plate-fold { left: 80%; top: 22.5%; width: 12%; height: 62%; }
+  .plate-vellum { left: 47.6%; top: 54.5%; width: 21.2%; height: 36.5%; }
+  .print-mount {
+    position: relative;
+    display: block;
+    width: 100%; height: 100%;
+    padding: clamp(1px, .125vw, 2px);
+    background: var(--line);
+  }
+  .print-mount picture { display: block; width: 100%; height: 100%; }
+  .print-mount img { width: 100%; height: 100%; object-fit: cover; }
+  .plate-light img { object-position: 46% 50%; filter: saturate(.48); }
+  .plate-fold img { filter: grayscale(.88); }
+  .plate-vellum img { object-position: 50% 57%; filter: saturate(1.18); }
+  .cover-plate::before {
+    --mark: var(--accent);
+    --tick: 8px;
+    content: '';
+    position: absolute;
+    inset: -5px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--mark),var(--mark)) left top / var(--tick) 1px,
+      linear-gradient(var(--mark),var(--mark)) left top / 1px var(--tick),
+      linear-gradient(var(--mark),var(--mark)) right bottom / var(--tick) 1px,
+      linear-gradient(var(--mark),var(--mark)) right bottom / 1px var(--tick);
+    background-repeat: no-repeat;
+    opacity: 0;
+  }
+  .cover-plate:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cover-plate:focus-visible::before { opacity: 1; }
+  @media (hover: hover) and (pointer: fine) {
+    .cover-plate:hover::before { opacity: 1; }
+  }
+  @media (max-aspect-ratio: 1/1) {
+    .plate-light { left: 6.4%; top: 12.2%; width: 51.6%; height: 34.6%; }
+    .plate-wire { left: 68.5%; top: 20%; width: 23%; height: 22%; }
+    .plate-fold { left: 11.7%; top: 56.5%; width: 22%; height: 37%; }
+    .plate-vellum { left: 47%; top: 56%; width: 42%; height: 28.6%; }
+    .cover-identity { grid-template-columns: 1fr; row-gap: 16px; padding: 26px 6.4% clamp(28px, 5vh, 62px); }
+    h1 { font-size: clamp(32px, 7.7vw, 54px); }
+  }
+  @media (min-aspect-ratio: 2/1) and (max-width: 899px) {
+    .plate-light { left: 6%; top: 19%; width: 29.5%; height: 65%; }
+    .plate-wire { left: 42%; top: 12%; width: 11%; height: 46%; }
+    .plate-vellum { left: 58%; top: 41%; width: 16.8%; height: 47%; }
+    .plate-fold { left: 82.6%; top: 13%; width: 9.2%; height: 71%; }
+    .cover-identity { padding-block: 22px max(16px, 5vh); grid-template-columns: minmax(0, .58fr) minmax(0, 1fr); }
+    #profile-intro :global(p:first-child) { font-size: clamp(22px, 2vw, 34px); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .intro-destination { translate: 0 3px; transition: opacity 190ms ease-out, translate 210ms var(--ease); }
+    #profile-intro:is(:hover, :focus-within) .intro-destination { translate: none; }
+    .contact-card { transition: opacity 230ms var(--ease), transform 230ms var(--ease); }
+    @starting-style {
+      .contact-card[data-contact-state='open'] { opacity: 0; transform: translateY(-3px); }
+    }
+    .cover-plate::before { transition: opacity 200ms ease; }
+  }
+  @media screen and (min-width: 900px) {
+    .gallery-cover {
+      background-image:
+        linear-gradient(112deg, rgb(255 253 247 / .42), rgb(255 255 255 / .07) 48%, rgb(73 80 88 / .055)),
+        var(--stone);
+      --room-edge: max(var(--page-inset, clamp(48px, 5.3vw, 104px)), calc((100% - var(--page-width, 1920px)) / 2 + var(--page-inset, clamp(48px, 5.3vw, 104px))));
+      --top-inset: clamp(26px, 5.2vh, 86px);
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(510px, 1fr);
+      padding: var(--top-inset) var(--room-edge);
+    }
+    .cover-identity {
+      grid-area: 1 / 1;
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      width: 33.7%;
+      gap: clamp(160px, 17vh, 220px);
+      padding: clamp(42px, 10.8vh, 150px) 0 clamp(18px, 4.45vh, 68px);
+    }
+    .curator-credit {
+      display: block;
+      margin: 0 0 .28em .1em;
+      font: italic 400 clamp(18px, 1.45vw, 25px)/1.12 var(--serif);
+      color: var(--body-ink);
+    }
+    h1 { font-size: clamp(48px, 5.45vw, 118px); letter-spacing: -.048em; line-height: .98; }
+    .contact-trigger { display: flex; flex-direction: column; align-items: flex-start; }
+    .contact-cue {
+      display: inline-flex;
+      align-items: center;
+      gap: .55em;
+      margin-top: 10px;
+      font: 450 13px/1.35 var(--sans);
+      letter-spacing: normal;
+      color: var(--muted);
+    }
+    .contact-cue::after {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border: solid currentColor;
+      border-width: 0 1px 1px 0;
+      transform: translateY(-1px) rotate(45deg);
+    }
+    .contact-trigger[aria-expanded='true'] .contact-cue { color: var(--accent); }
+    .contact-trigger[aria-expanded='true'] .contact-cue::after { transform: translateY(1px) rotate(225deg); }
+    .contact-card {
+      top: calc(100% + 16px);
+      width: min(435px, 31vw);
+    }
+    #profile-intro { width: 100%; max-width: 46ch; }
+    #profile-intro :global(p:first-child) {
+      max-width: 21ch;
+      font: 400 clamp(35px, 3.05vw, 60px)/1.04 var(--serif);
+      letter-spacing: -.026em;
+      text-wrap: balance;
+    }
+    #profile-intro :global(.memory-word) { position: relative; }
+    #profile-intro :global(.memory-word)::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 .015em;
+      height: 2px;
+      background: repeating-linear-gradient(90deg, var(--accent) 0 2px, transparent 2px 4px);
+      clip-path: inset(0 100% 0 0);
+    }
+    #profile-intro:is(:hover, :focus-within) :global(.memory-word)::after { clip-path: inset(0); }
+    #profile-intro :global(p + p) {
+      max-width: 36ch;
+      margin-top: clamp(14px, 1.85vh, 23px);
+      font-size: clamp(16px, 1.13vw, 21px);
+      line-height: 1.49;
+      color: var(--body-ink);
+    }
+    .intro-destination {
+      position: static;
+      padding: 0;
+      margin-top: clamp(12px, 1.8vh, 20px);
+      font-size: 12px;
+      pointer-events: auto;
+    }
+    .gallery-hangings {
+      grid-area: 1 / 1;
+      container-type: size;
+    }
+    .cover-read {
+      position: absolute;
+      left: 38.5%;
+      bottom: 5%;
+      display: inline-flex;
+      align-items: center;
+      gap: .7em;
+      min-height: 32px;
+      font-size: 14px;
+    }
+    .read-arrow { position: relative; width: 10px; height: 14px; }
+    .read-arrow::before, .read-arrow::after { content: ''; position: absolute; }
+    .read-arrow::before { left: 4px; top: 0; bottom: 2px; border-left: 1px solid; }
+    .read-arrow::after { left: 1px; bottom: 2px; width: 7px; height: 7px; border: solid; border-width: 0 1px 1px 0; transform: rotate(45deg); }
+    .cover-read:is(:hover, :focus-visible) { color: var(--accent); }
+    /* The landscape opens the spread. Fold and vellum meet the preface baseline. */
+    .plate-light { left: auto; right: 0; top: 8%; width: min(57cqw, 103.7cqh); height: auto; aspect-ratio: 873 / 362; }
+    .plate-wire { left: 38.5%; top: 58%; width: min(14cqw, 25cqh); height: auto; aspect-ratio: 289 / 286; }
+    .plate-fold { left: auto; right: 0; top: auto; bottom: 5%; width: min(11.7cqw, 21.3cqh); height: auto; aspect-ratio: 269 / 505; }
+    .plate-vellum { left: 59%; top: auto; bottom: 5%; width: min(24cqw, 42.6cqh); height: auto; aspect-ratio: 499 / 351; }
+    .cover-plate {
+      --cut-x: .75px;
+      --cut-y: 1.5px;
+      --contact-shadow: 0 2px 2px -1.2px rgb(43 42 37 / .24), 1.5px 5px 7px -4px rgb(43 42 37 / .16);
+      isolation: isolate;
+    }
+    /* The cut edge and contact shadow sit behind the printed surface. */
+    .cover-plate::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(125deg, #ecece7 0%, #d9d9d1 60%, #a9aaa3 100%);
+      transform: translate(var(--cut-x), var(--cut-y));
+      box-shadow: var(--contact-shadow);
+    }
+    .plate-light {
+      --cut-x: 1px;
+      --cut-y: 2.25px;
+      --contact-shadow: 0 2px 2px -1px rgb(43 42 37 / .25), 2px 7px 10px -5px rgb(43 42 37 / .17);
+    }
+    .plate-wire {
+      --cut-x: .35px;
+      --cut-y: .85px;
+      --contact-shadow: 0 1px 1px -.5px rgb(43 42 37 / .2), .5px 2.5px 4px -2px rgb(43 42 37 / .12);
+    }
+    .plate-vellum {
+      --cut-x: .5px;
+      --cut-y: 1.1px;
+      --contact-shadow: 0 1.4px 1.5px -.8px rgb(43 42 37 / .22), 1px 4px 6px -3px rgb(43 42 37 / .13);
+    }
+    .print-mount {
+      padding: 0;
+    }
+    .print-mount img { filter: none; object-position: center; }
+  }
+  @media screen and (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+    .print-mount { overflow: clip; }
+    /* Match the diagonal edge of the daylight already recorded on the stone. */
+    .stone-daylight {
+      display: block;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      mask-image: linear-gradient(204deg, transparent 56%, #000 66%);
+    }
+    .stone-daylight::before {
+      content: '';
+      position: absolute;
+      inset: -20% 0;
+      background: linear-gradient(204deg, rgb(27 27 25 / .82) 55%, rgb(43 37 31 / .72) 59%, rgb(62 47 36 / .25) 63%, transparent 67%);
+      animation: passing-daylight 6s cubic-bezier(.37, 0, .63, 1) -1.7s infinite alternate;
+    }
+    .read-arrow { transition: transform 160ms var(--ease); }
+    .cover-read:is(:hover, :focus-visible) .read-arrow { transform: translateY(2px); }
+    #profile-intro :global(.memory-word)::after { transition: clip-path 300ms steps(12, end); }
+  }
+  @keyframes passing-daylight {
+    from { transform: translateY(-12%); }
+    to { transform: translateY(13%); }
+  }
+  @media print {
+    .intro-destination { display: none; }
+    .gallery-cover { display: block; min-height: 0; overflow: visible; background: none; }
+    .cover-identity { display: block; padding: 0; }
+    .gallery-hangings, .contact-card { display: none; }
+    h1 { position: static; color: var(--ink); font-size: 42pt; }
+  }
+  @media print, (forced-colors: active) {
+    .name-period { display: inline; color: inherit; margin: 0; background: none; }
+  }
+</style>
+
+<script>
+  const wall = document.querySelector<HTMLElement>('.gallery-cover');
+  if (wall) installContact(wall);
+
+  function installContact(wall: HTMLElement) {
+    const identity = wall.querySelector<HTMLElement>('.identity-contact')!;
+    const trigger = identity.querySelector<HTMLButtonElement>('.contact-trigger')!;
+    const card = identity.querySelector<HTMLElement>('.contact-card')!;
+    const feedback = card.querySelector<HTMLElement>('.contact-feedback')!;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let pinned = false;
+    let closeTimer: ReturnType<typeof setTimeout> | undefined;
+    let hideTimer: ReturnType<typeof setTimeout> | undefined;
+
+    function openContact() {
+      clearTimeout(closeTimer);
+      clearTimeout(hideTimer);
+      card.hidden = false;
+      card.inert = false;
+      card.removeAttribute('aria-hidden');
+      card.dataset.contactState = 'open';
+      trigger.setAttribute('aria-expanded', 'true');
+    }
+    function finishContactExit() {
+      if (card.dataset.contactState !== 'exiting') return;
+      card.hidden = true;
+      delete card.dataset.contactState;
+      feedback.textContent = '';
+      card.querySelectorAll('.copy-action').forEach(label => { label.textContent = 'Copy'; });
+    }
+    function closeContact() {
+      clearTimeout(closeTimer);
+      clearTimeout(hideTimer);
+      pinned = false;
+      trigger.setAttribute('aria-expanded', 'false');
+      if (card.hidden) return;
+      card.inert = true;
+      card.setAttribute('aria-hidden', 'true');
+      card.dataset.contactState = 'exiting';
+      if (reducedMotion.matches) finishContactExit();
+      else hideTimer = setTimeout(finishContactExit, 250);
+    }
+    reducedMotion.addEventListener('change', () => {
+      if (reducedMotion.matches) { clearTimeout(hideTimer); finishContactExit(); }
+    });
+    identity.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse') openContact();
+    });
+    identity.addEventListener('pointerleave', () => {
+      closeTimer = setTimeout(() => {
+        if (!pinned && !identity.querySelector(':focus-visible')) closeContact();
+      }, 120);
+    });
+    identity.addEventListener('focusin', openContact);
+    identity.addEventListener('focusout', event => {
+      if (!(event.relatedTarget instanceof Node) || !identity.contains(event.relatedTarget)) closeContact();
+    });
+    trigger.addEventListener('click', () => {
+      if (pinned) {
+        closeContact();
+      } else {
+        pinned = true;
+        openContact();
+      }
+    });
+    document.addEventListener('pointerdown', event => {
+      if (!(event.target instanceof Node) || !identity.contains(event.target)) closeContact();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || card.hidden) return;
+      event.preventDefault();
+      if (card.contains(document.activeElement)) trigger.focus({ preventScroll: true });
+      closeContact();
+    });
+    async function copyContact(button: HTMLButtonElement) {
+      const value = button.dataset.copy!;
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(value);
+        copied = true;
+      } catch {
+        const field = document.createElement('textarea');
+        field.value = value;
+        field.readOnly = true;
+        field.style.cssText = 'position:absolute;opacity:0;pointer-events:none;left:0;top:0;width:1px;height:1px';
+        card.append(field);
+        field.select();
+        try { copied = document.execCommand('copy'); } catch { copied = false; }
+        field.remove();
+        button.focus({ preventScroll: true });
+      }
+      feedback.textContent = copied
+        ? (button.getAttribute('aria-label')!.includes('email') ? 'Email copied.' : 'Phone number copied.')
+        : 'Select the contact value and press Ctrl+C.';
+      button.querySelector('.copy-action')!.textContent = copied ? 'Copied' : 'Copy';
+    }
+    card.querySelectorAll<HTMLButtonElement>('.contact-copy').forEach(button => {
+      button.addEventListener('click', () => { void copyContact(button); });
+    });
+  }
+</script>

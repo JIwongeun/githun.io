@@ -1,0 +1,30 @@
+---
+import { sitePath } from '../lib/site';
+
+interface Props {
+  fragment: string;
+  title: string;
+  allowedFragments?: string[];
+}
+
+const { fragment, title, allowedFragments = [] } = Astro.props;
+const destination = sitePath('#' + fragment);
+const home = sitePath();
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} — Wongeun Ji</title>
+    <script is:inline define:vars={{ destination, home, allowedFragments }}>
+      const fragment = window.location.hash.slice(1);
+      const target = allowedFragments.includes(fragment) ? home + '#' + fragment : destination;
+      window.location.replace(target);
+    </script>
+    <noscript><meta http-equiv="refresh" content={'0;url=' + destination} /></noscript>
+  </head>
+  <body>
+    <p><a href={destination}>Continue to {title}</a></p>
+  </body>
+</html>

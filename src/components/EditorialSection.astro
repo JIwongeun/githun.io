@@ -1,0 +1,211 @@
+---
+import type { CvEntry, CvSection } from '../data/cv';
+import ResearchInterests from './ResearchInterests.astro';
+import InstitutionMark from './InstitutionMark.astro';
+import CvDisclosure from './CvDisclosure.astro';
+
+interface Props { section: CvSection; }
+const { section } = Astro.props;
+const filingDate = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const awards = new Map<string, CvEntry[]>();
+if (section.slug === 'honors') {
+  for (const entry of section.entries) {
+    const key = (entry.institution ?? '') + '/' + entry.title;
+    const group = awards.get(key) ?? [];
+    group.push(entry);
+    awards.set(key, group);
+  }
+}
+---
+{section.slug === 'projects' && (
+  <div class="project-spreads">
+    {section.entries.map(entry => (
+      <article class="cv-entry project-spread" id={entry.projectSlug} tabindex="-1" data-reveal>
+        <div class="entry-heading">
+          {entry.period && <p class="project-period">{entry.period}</p>}
+          <h3>{entry.title}</h3>
+        </div>
+        <div class="project-introduction">
+          {entry.featuredContribution && <p class="project-contribution">{entry.featuredContribution}</p>}
+          {entry.subtitle && <p class="project-subtitle">{entry.subtitle}</p>}
+          {entry.details?.[0] && <p class="project-description">{entry.details[0]}</p>}
+          {entry.details && entry.details.length > 1 && (
+            <CvDisclosure class="project-details" label="Project details" entryTitle={entry.title} items={entry.details.slice(1)} />
+          )}
+          {entry.patentApplication && (
+            <aside class="project-reference" aria-label="Patent application reference">
+              <p class="reference-status">
+                <span>{entry.patentApplication.jurisdictionLabel} patent application</span>
+                <span>{entry.patentApplication.role}</span>
+              </p>
+              <cite>{entry.patentApplication.title}</cite>
+              <dl class="reference-record">
+                <div><dt>Number</dt><dd>{entry.patentApplication.number}</dd></div>
+                <div><dt>Filed</dt><dd><time datetime={entry.patentApplication.filed}>{filingDate.format(new Date(entry.patentApplication.filed + 'T00:00:00Z'))}</time></dd></div>
+              </dl>
+            </aside>
+          )}
+        </div>
+      </article>
+    ))}
+  </div>
+)}
+
+{section.slug === 'research-interests' && <ResearchInterests entries={section.entries} />}
+
+{section.slug === 'honors' && (
+  <div class="honors-register">
+    {[...awards.values()].map(entries => (
+      <article class="award-group">
+        <div class="award-heading" data-reveal>
+          {entries[0].institution && <InstitutionMark institution={entries[0].institution} size="compact" align="start" showName />}
+          <h3>{entries[0].title}</h3>
+        </div>
+        <ol class="award-dates">
+          {entries.map(entry => (
+            <li class="cv-entry award-date" data-reveal>
+              {entry.period && <p>{entry.period}</p>}
+              {entry.subtitle && <p class="award-note">{entry.subtitle}</p>}
+              {entry.details?.map(detail => <p class="award-note">{detail}</p>)}
+            </li>
+          ))}
+        </ol>
+      </article>
+    ))}
+  </div>
+)}
+
+{section.slug === 'others' && (
+  <div class="other-columns">
+    {section.groups?.map(group => (
+      <section class:list={['other-group', { 'activity-group': group.slug === 'activities', 'certificate-group': group.slug === 'certifications' }]} id={group.slug} aria-labelledby={group.slug + '-title'} tabindex="-1">
+        <h3 id={group.slug + '-title'} data-reveal>{group.title}</h3>
+        <ul class="other-list">
+          {group.entries.map(entry => (
+            <li class="cv-entry other-entry" data-reveal>
+              {entry.period && <p class="small-date">{entry.period}</p>}
+              <div class="other-copy">
+                <div class="entry-heading"><h4>{entry.title}</h4></div>
+                {entry.subtitle && <p class="other-subtitle">{entry.subtitle}</p>}
+                {entry.details?.map(detail => <p class="other-description">{detail}</p>)}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+)}
+
+<style>
+  .project-spreads { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .project-spread {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, .68fr) minmax(0, 1fr);
+    gap: var(--column-gap, clamp(40px, 5vw, 80px));
+    align-items: start;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .project-spread + .project-spread {
+    border-top: 1px solid var(--line);
+    margin-top: clamp(40px, 5vw, 80px);
+    padding-top: clamp(40px, 5vw, 80px);
+  }
+  .project-spread > .entry-heading { min-width: 0; display: block; }
+  .project-introduction { min-width: 0; }
+  .project-spread h3 {
+    font-size: clamp(28px, 2.65vw, 40px);
+    line-height: 1.13;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    max-width: 22ch;
+  }
+  .project-period, .small-date { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; line-height: 1.5; }
+  .project-period { margin-bottom: 16px; }
+  .project-contribution { font: 400 clamp(28px, 2.5vw, 38px)/1.15 var(--serif); letter-spacing: -.02em; max-width: 34ch; text-wrap: pretty; }
+  .project-subtitle, .project-description { margin-top: 24px; font-size: 16px; line-height: 1.7; max-width: 64ch; color: var(--body-ink); }
+  .project-subtitle + .project-description { margin-top: 12px; }
+  .project-reference { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); max-width: 64ch; }
+  .reference-status { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; font-size: 14px; line-height: 1.4; color: var(--muted); }
+  .reference-status span:first-child { color: var(--ink); font-weight: 500; }
+  .project-reference cite { display: block; margin-top: 12px; font-size: 16px; line-height: 1.55; font-style: normal; text-wrap: pretty; }
+  .reference-record { display: grid; gap: 8px; margin: 16px 0 0; font-size: 14px; line-height: 1.45; }
+  .reference-record > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; }
+  .reference-record dt { color: var(--muted); }
+  .reference-record dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+  .honors-register { min-width: 0; }
+  .award-group { display: grid; grid-template-columns: minmax(0, .68fr) minmax(0, 1fr); gap: var(--column-gap, clamp(40px, 5vw, 80px)); }
+  .award-heading { display: grid; justify-items: start; align-content: start; gap: 16px; }
+  .award-group + .award-group { border-top: 1px solid var(--line); padding-top: 40px; margin-top: 40px; }
+  .award-group h3 { font-size: clamp(28px, 2.65vw, 40px); line-height: 1.15; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+  .award-dates { list-style: none; padding: 0; margin: 0; }
+  .award-date { padding: 20px 0; }
+  .award-date:first-child { padding-top: 0; }
+  .award-date + .award-date { border-top: 1px solid var(--line); }
+  .award-date > p:first-child { font: 400 clamp(25px, 2.3vw, 34px)/1.15 var(--serif); letter-spacing: -.015em; font-variant-numeric: tabular-nums; }
+  .award-note { font-size: 16px; line-height: 1.6; margin-top: 8px; color: var(--body-ink); }
+
+  .other-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 64px; }
+  .other-group { display: grid; grid-template-columns: minmax(0, .42fr) minmax(0, 1.58fr); gap: var(--column-gap, clamp(40px, 5vw, 80px)); align-items: start; }
+  .other-group h3 { font: 400 clamp(30px, 2.6vw, 42px)/1.1 var(--serif); letter-spacing: -.025em; overflow-wrap: break-word; min-width: 0; }
+  .other-list { list-style: none; padding: 0; margin: 0; }
+  .other-entry { display: grid; grid-template-columns: minmax(0, .34fr) minmax(0, 1fr); gap: 32px; align-items: baseline; border: 0; padding: 0; margin: 0; }
+  .other-entry + .other-entry { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .other-copy { min-width: 0; grid-column: 2; }
+  .other-entry .entry-heading { display: block; }
+  .other-entry h4 { font-size: clamp(19px, 1.6vw, 25px); line-height: 1.3; letter-spacing: -.025em; overflow-wrap: break-word; }
+  .other-entry .small-date { grid-column: 1; margin: 0; }
+  .other-subtitle { margin-top: 12px; font-size: 16px; font-weight: 500; }
+  .other-description { margin-top: 8px; font-size: 16px; line-height: 1.65; max-width: 60ch; color: var(--body-ink); }
+  .certificate-group .other-entry + .other-entry { margin-top: 20px; padding-top: 20px; }
+  .certificate-group h4 { font-size: clamp(18px, 1.35vw, 21px); line-height: 1.4; letter-spacing: -.015em; }
+
+  @media screen and (min-width: 900px) {
+    .other-columns { gap: clamp(64px, 6.5vw, 104px); }
+    .activity-group { display: block; }
+    .activity-group h3 { margin-bottom: clamp(32px, 3vw, 48px); }
+    .activity-group .other-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--column-gap); }
+    .activity-group .other-entry { display: block; }
+    .activity-group .other-entry + .other-entry { margin: 0; padding: 0 0 0 var(--column-gap); border-top: 0; border-left: 1px solid var(--line); }
+    .activity-group .small-date { margin-bottom: 18px; }
+    .activity-group h4 { max-width: 28ch; font-size: clamp(25px, 2.1vw, 32px); line-height: 1.2; }
+    .activity-group .other-subtitle { margin-top: 18px; }
+    .activity-group .other-description { max-width: 44ch; margin-top: 16px; }
+    .certificate-group { border-top: 1px solid var(--line); padding-top: clamp(40px, 4.5vw, 72px); }
+    .certificate-group .other-entry { grid-template-columns: minmax(0, 1fr) minmax(140px, .34fr); }
+    .certificate-group .other-copy { grid-column: 1; grid-row: 1; }
+    .certificate-group .small-date { grid-column: 2; grid-row: 1; text-align: right; }
+  }
+
+  @media (max-width: 760px) {
+    .project-spread { grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); column-gap: 28px; }
+    .project-spread h3 { font-size: 29px; }
+    .other-columns { gap: 35px; }
+  }
+  @media (max-width: 600px) {
+    .project-spread {
+      display: block;
+    }
+    .project-introduction { padding: 0; margin-top: 20px; }
+    .project-spread h3 { font-size: clamp(28px, 7vw, 38px); max-width: 26ch; }
+    .project-period { margin-bottom: 10px; }
+    .award-dates { gap: 0; margin-top: 28px; }
+    .award-date, .award-date + .award-date { padding: 0 12px; }
+    .award-date:first-child { padding-left: 0; }
+    .award-date > p:first-child { font-size: 21px; }
+    .other-columns { display: block; }
+    .other-group + .other-group { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 31px; }
+  }
+  @media print {
+    .project-spread, .other-columns, .other-group, .award-group { display: block; }
+    .project-spread + .project-spread { margin-top: 25px; padding-top: 25px; }
+    .project-reference { break-inside: avoid; }
+    .award-dates, .other-list { margin-top: 12pt; }
+    .other-group + .other-group { margin-top: 20pt; }
+  }
+</style>

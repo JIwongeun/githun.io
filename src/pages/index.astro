@@ -1,0 +1,25 @@
+---
+import Layout from '../layouts/Layout.astro';
+import GalleryCover from '../components/GalleryCover.astro';
+import AcademicSection from '../components/AcademicSection.astro';
+import EditorialSection from '../components/EditorialSection.astro';
+import { cvSections } from '../data/cv';
+import { cvPath } from '../lib/local-cv';
+---
+<Layout>
+  <GalleryCover slot="cover" />
+  <div class="cv-sections">
+    {cvSections.map(section => (
+      <section class={'cv-section section-' + section.slug} id={section.slug}
+        data-cv-section aria-labelledby={section.slug + '-title'} tabindex="-1">
+        <header class="cv-section-heading" data-reveal>
+          <h2 id={section.slug + '-title'}>{section.title}</h2>
+          {section.slug === 'education' && cvPath && <a class="text-link section-pdf" href={cvPath}>View CV (PDF)<span aria-hidden="true">↗</span></a>}
+        </header>
+        {section.slug === 'education' || section.slug === 'internships'
+          ? <AcademicSection section={section} />
+          : <EditorialSection section={section} />}
+      </section>
+    ))}
+  </div>
+</Layout>

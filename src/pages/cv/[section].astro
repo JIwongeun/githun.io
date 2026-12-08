@@ -1,0 +1,18 @@
+---
+import LegacyRedirect from '../../components/LegacyRedirect.astro';
+import { cvSections } from '../../data/cv';
+
+export function getStaticPaths() {
+  return cvSections.map(section => ({
+    params: { section: section.slug },
+    props: { section },
+  }));
+}
+
+const { section } = Astro.props;
+---
+<LegacyRedirect
+  fragment={section.slug}
+  title={section.title}
+  allowedFragments={section.groups?.map(group => group.slug)}
+/>

@@ -1,0 +1,141 @@
+---
+import '@fontsource/cascadia-mono/latin-400.css';
+
+interface Props { text: string; }
+const { text } = Astro.props;
+---
+<print-inscription class="print-inscription" data-text={text} aria-hidden="true">
+  <span class="inscription-block">
+    <span class="inscription-measure">{text}</span>
+    <span class="inscription-copy">{text}</span>
+  </span>
+</print-inscription>
+
+<style>
+  .print-inscription {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    padding: clamp(12px, 1vw, 20px);
+    container-type: inline-size;
+    background: var(--paper);
+    color: var(--ink);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .inscription-block {
+    display: grid;
+    width: 100%;
+    max-width: 30ch;
+    font: 400 clamp(16px, 4cqi, 22px)/1.35 'Cascadia Mono', Consolas, monospace;
+    letter-spacing: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    white-space: normal;
+  }
+  .inscription-copy, .inscription-measure { grid-area: 1 / 1; align-self: start; }
+  @media screen and (min-width: 900px) {
+    :global(.plate-wire) .print-inscription, :global(.plate-fold) .print-inscription {
+      padding-inline: clamp(5px, .55vw, 9px);
+    }
+    @container (max-width: 118px) {
+      .inscription-block { font-size: min(16px, 13.6cqi); }
+    }
+  }
+  /* Reserve the finished line count so the first line stays still while typing. */
+  .inscription-measure { visibility: hidden; }
+  .inscription-measure::after,
+  .inscription-copy::after {
+    content: '';
+    display: inline-block;
+    width: .56em;
+    height: .98em;
+    margin-left: .08em;
+    background: currentColor;
+    vertical-align: -.12em;
+  }
+  :global(.cover-plate:focus-visible) .print-inscription { opacity: 1; }
+  @media (hover: hover) and (pointer: fine) {
+    :global(.cover-plate:hover) .print-inscription { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .print-inscription { transition: opacity 190ms ease; }
+    :global(.cover-plate:not(:hover):not(:focus-visible)) .print-inscription { transition-duration: 140ms; }
+    :global(.cover-plate:is(:hover, :focus-visible)) .print-inscription:not([data-typing]) .inscription-copy::after {
+      animation: terminal-caret 1.1s step-end infinite;
+    }
+  }
+  @keyframes terminal-caret {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+  @media print {
+    .print-inscription { display: none; }
+  }
+</style>
+
+<script>
+  class PrintInscription extends HTMLElement {
+    private cleanup?: AbortController;
+    private timer?: ReturnType<typeof setTimeout>;
+
+    connectedCallback() {
+      const anchor = this.closest<HTMLAnchorElement>('.cover-plate');
+      const copy = this.querySelector<HTMLElement>('.inscription-copy');
+      if (!anchor || !copy || this.cleanup) return;
+      const controller = new AbortController();
+      this.cleanup = controller;
+      const options = { signal: controller.signal };
+      const fullText = this.dataset.text ?? '';
+      const letters = Array.from(fullText);
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const pointer = matchMedia('(hover: hover) and (pointer: fine)');
+
+      const stop = () => {
+        clearTimeout(this.timer);
+        this.removeAttribute('data-typing');
+      };
+      const complete = () => {
+        stop();
+        copy.textContent = fullText;
+      };
+      const type = () => {
+        stop();
+        copy.textContent = '';
+        this.setAttribute('data-typing', '');
+        let count = 0;
+        const advance = () => {
+          count += 1;
+          copy.textContent = letters.slice(0, count).join('');
+          if (count < letters.length) this.timer = setTimeout(advance, 22);
+          else this.removeAttribute('data-typing');
+        };
+        // Resolve the white surface before the first character appears.
+        this.timer = setTimeout(advance, 120);
+      };
+
+      anchor.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse' && pointer.matches && !motion.matches && !anchor.matches(':focus-visible')) type();
+        else complete();
+      }, options);
+      anchor.addEventListener('pointerleave', () => {
+        stop();
+        // Keep the last characters during the exit fade, then restore the static fallback.
+        this.timer = setTimeout(complete, motion.matches ? 0 : 200);
+      }, options);
+      anchor.addEventListener('pointercancel', complete, options);
+      anchor.addEventListener('focusin', complete, options);
+      motion.addEventListener('change', complete, options);
+    }
+
+    disconnectedCallback() {
+      clearTimeout(this.timer);
+      this.cleanup?.abort();
+      this.cleanup = undefined;
+    }
+  }
+
+  if (!customElements.get('print-inscription')) customElements.define('print-inscription', PrintInscription);
+</script>

@@ -1,0 +1,163 @@
+---
+import type { CvSection } from '../data/cv';
+import InstitutionMark from './InstitutionMark.astro';
+import CvDisclosure from './CvDisclosure.astro';
+
+interface Props { section: CvSection; }
+const { section } = Astro.props;
+const keepRatiosTogether = (text: string) => text.replace(/(\d) \/ (?=\d)/g, '$1\u00a0/\u00a0');
+---
+{section.slug === 'education' ? (
+  <div class="education-records">
+  {section.entries.map(education => (
+  <div class="academic-education">
+    <div class="education-identity" data-reveal>
+      {education.institution && <div class="education-mark"><InstitutionMark institution={education.institution} align="start" /></div>}
+      <h3>{education.title}</h3>
+      <p class="academic-date">{education.period}</p>
+    </div>
+    <div class="education-record" data-reveal>
+      <p class="education-degree">{education.subtitle}</p>
+      {education.completion && <p class="education-completion">{education.completion}</p>}
+      {education.academicFacts && (
+        <dl class="education-facts">
+          {education.academicFacts.map(fact => (
+            <div class="education-fact">
+              <dt>{fact.label}</dt>
+              <dd>{keepRatiosTogether(fact.value)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {education.details && (
+        <ul class="education-details">
+          {education.details.map(detail => <li>{detail}</li>)}
+        </ul>
+      )}
+    </div>
+  </div>
+  ))}
+  </div>
+) : (
+  <ol class="internship-records">
+      {section.entries.map((entry, index) => {
+        const status = entry.statusChange && Date.now() >= Date.parse(entry.statusChange.effectiveMonth + '-01T00:00:00+09:00')
+          ? entry.statusChange : entry;
+        return (
+        <li id={entry.anchor} tabindex={entry.anchor ? -1 : undefined} class:list={['internship-record', { 'internship-record-reverse': index % 2 === 1 }]}
+          data-status-from={entry.statusChange?.effectiveMonth}
+          data-active-role={entry.statusChange?.role}
+          data-active-period={entry.statusChange?.period}>
+          <div class="internship-context" data-reveal>
+            {entry.institution && <InstitutionMark institution={entry.institution} align={index % 2 === 0 ? 'end' : 'start'} />}
+            {entry.institutionName && <p class="internship-institution">{entry.institutionName}</p>}
+            <p class="academic-date" data-internship-period>{status.period}</p>
+          </div>
+          <div class="internship-copy" data-reveal>
+            <header class="internship-summary">
+              <h3>{entry.title}</h3>
+              {(status.role || entry.subtitle) && <p class="internship-role" data-internship-role>{status.role ?? entry.subtitle}</p>}
+              {entry.advisor && <p class="internship-advisor"><span>Advisor</span> {entry.advisor}</p>}
+            </header>
+            {!!entry.details?.length && (
+              <CvDisclosure class="research-activities" label="Research activities" entryTitle={entry.title} items={entry.details} />
+            )}
+          </div>
+        </li>
+        );
+      })}
+  </ol>
+)}
+
+<script>
+  document.querySelectorAll<HTMLElement>('.internship-record[data-status-from]').forEach(record => {
+    const effectiveAt = Date.parse(record.dataset.statusFrom + '-01T00:00:00+09:00');
+    if (Date.now() < effectiveAt) return;
+    const period = record.querySelector<HTMLElement>('[data-internship-period]');
+    const role = record.querySelector<HTMLElement>('[data-internship-role]');
+    if (period && record.dataset.activePeriod) period.textContent = record.dataset.activePeriod;
+    if (role && record.dataset.activeRole) role.textContent = record.dataset.activeRole;
+  });
+</script>
+
+<style>
+  .academic-education {
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    gap: clamp(25px, 4.8vw, 80px);
+    align-items: start;
+    margin-top: clamp(28px, 3.7vw, 60px);
+  }
+  .education-mark { margin-bottom: 24px; }
+  .education-records > .academic-education + .academic-education { border-top: 1px solid var(--line); padding-top: 35px; }
+  .education-identity h3 {
+    max-width: 22ch;
+    font-size: clamp(26px, 2.25vw, 34px);
+    line-height: 1.2;
+    letter-spacing: -.03em;
+    font-weight: 400;
+    text-wrap: pretty;
+  }
+  .academic-date {
+    color: var(--muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    margin-top: 12px;
+    line-height: 1.5;
+  }
+  .education-record { padding-block: 24px 12px; max-width: 560px; border-block: 1px solid var(--line); }
+  .education-degree {
+    font-family: var(--serif);
+    max-width: 26ch;
+    font-size: clamp(30px, 2.5vw, 38px);
+    letter-spacing: -.02em;
+    line-height: 1.16;
+    text-wrap: pretty;
+  }
+  .education-completion { margin-top: 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .education-facts { margin: 24px 0 0; border-top: 1px solid var(--line); }
+  .education-fact { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 20px; align-items: baseline; padding-block: 14px; }
+  .education-fact + .education-fact { border-top: 1px solid var(--line); }
+  .education-fact dt { color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .education-fact dd { margin: 0; font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums; text-align: right; }
+  .education-details { list-style: none; padding: 0; margin: 24px 0 0; color: var(--muted); font-size: 15px; line-height: 1.65; }
+  .education-details li + li { margin-top: 8px; }
+
+  .internship-records { list-style: none; padding: 0; margin: 0 auto; max-width: 1280px; }
+  .internship-record {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(64px, 6vw, 96px);
+    align-items: start;
+    scroll-margin-top: 24px;
+  }
+  .internship-record + .internship-record { margin-top: clamp(64px, 7.5vw, 112px); }
+  .internship-context { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; align-items: flex-end; padding-top: 5px; text-align: right; }
+  .internship-context :global(.mark-slot) { height: auto; min-height: 38px; align-items: flex-start; }
+  .internship-context :global(img) { max-height: 56px; }
+  .internship-institution { max-width: 30ch; margin-top: 12px; color: var(--ink); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
+  .internship-copy { grid-column: 2; grid-row: 1; width: 100%; max-width: 50ch; }
+  .internship-record-reverse .internship-context { grid-column: 2; align-items: flex-start; text-align: left; }
+  .internship-record-reverse .internship-copy { grid-column: 1; justify-self: end; }
+  .internship-context .academic-date { margin-top: 8px; font-size: 13px; }
+  .internship-copy h3 { font-size: clamp(29px, 2.35vw, 34px); line-height: 1.18; letter-spacing: -.03em; text-wrap: pretty; max-width: 28ch; }
+  .internship-role { margin-top: 16px; font-size: 16px; line-height: 1.5; }
+  .internship-advisor { margin-top: 10px; font-size: 14px; line-height: 1.5; }
+  .internship-advisor span { margin-right: 8px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 800px) {
+    .academic-education { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  }
+  @media (max-width: 600px) {
+    .academic-education { display: block; margin-top: 28px; }
+    .education-identity { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 20px; align-items: start; }
+    .education-identity h3 { font-size: 23px; }
+    .education-identity .academic-date { margin-top: 8px; }
+    .education-record { margin: 26px 0 0 68px; }
+    .education-degree { font-size: 30px; }
+    .education-facts { margin-top: 18px; }
+  }
+  @media print {
+    .academic-education { display: block; }
+    .internship-record { break-inside: avoid; }
+  }
+</style>

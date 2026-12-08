@@ -1,0 +1,49 @@
+---
+interface Props {
+  class: string;
+  label: string;
+  entryTitle: string;
+  items: string[];
+}
+const { class: className, label, entryTitle, items } = Astro.props;
+---
+<details class:list={['cv-disclosure', className]}>
+  <summary aria-label={label + ' for ' + entryTitle}>
+    <span class="disclosure-icon" aria-hidden="true"></span>
+    <span>{label}</span>
+  </summary>
+  <ul>
+    {items.map(item => <li>{item}</li>)}
+  </ul>
+</details>
+
+<style>
+  details { margin-top: 20px; max-width: 64ch; }
+  summary { display: inline-flex; gap: 12px; align-items: center; cursor: pointer; min-height: 44px; font-size: 14px; border-bottom: 1px solid var(--line); }
+  summary::-webkit-details-marker { display: none; }
+  summary:is(:hover, :focus-visible) { color: var(--accent); }
+  summary:active { opacity: .75; }
+  details[open] summary { border-bottom-color: var(--accent); }
+  ul { list-style: none; padding: 12px 0 0; margin: 0; }
+  li { padding-left: 16px; position: relative; font-size: 16px; line-height: 1.65; }
+  li + li { margin-top: 12px; }
+  li::before { content: ''; position: absolute; top: .8em; left: 0; width: 5px; height: 1px; background: var(--muted); }
+  .disclosure-icon { display: inline-block; position: relative; width: 14px; height: 14px; color: var(--accent); }
+  .disclosure-icon::before, .disclosure-icon::after { content: ''; position: absolute; inset: 6px 1px auto; height: 1px; background: currentColor; }
+  .disclosure-icon::after { transform: rotate(90deg); }
+  details[open] .disclosure-icon::after { transform: rotate(0); }
+
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .disclosure-icon::after { transition: transform 180ms var(--ease); }
+    summary { transition: color 160ms, border-color 160ms; }
+    @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+      details { interpolate-size: allow-keywords; }
+      details::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size 230ms var(--ease), opacity 180ms, content-visibility 230ms allow-discrete; }
+      details[open]::details-content { block-size: auto; opacity: 1; }
+    }
+  }
+  @media print {
+    summary { display: none; }
+    details::details-content { display: block; content-visibility: visible; opacity: 1; block-size: auto; }
+  }
+</style>
