@@ -412,6 +412,23 @@ const plates = cvSections.flatMap(({ slug, title }) => {
     }
     .print-mount img { filter: none; object-position: center; }
   }
+  @media screen and (min-width: 900px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .gallery-cover::before {
+      content: '';
+      position: absolute;
+      inset: -16% -22%;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 32% 48% at 42% 30%, rgb(255 255 252 / .65), transparent 100%),
+        radial-gradient(ellipse 38% 72% at 17% 31%, rgb(72 82 93 / .125), transparent 100%);
+      animation: skylight-drift 11s ease-in-out -3s infinite alternate;
+    }
+  }
+  @keyframes skylight-drift {
+    from { transform: translate(7%, 4%); }
+    to { transform: translate(-11%, -7%); }
+  }
   @media screen and (min-width: 900px) and (prefers-reduced-motion: no-preference) {
     .print-mount { overflow: clip; }
     /* Match the diagonal edge of the daylight already recorded on the stone. */
