@@ -34,7 +34,7 @@ const plates = cvSections.flatMap(({ slug, title }) => {
         <div class="contact-card terminal-panel" id="contact-card" role="region" aria-label="Contact information" hidden>
           <img class="contact-portrait" src={imagePath(profile.portrait)} alt={profile.name} width="112" height="145" />
           <div class="contact-content">
-            <h2 class="contact-title" aria-label="context"><span class="contact-line" aria-hidden="true">context</span></h2>
+            <h2 class="contact-title" aria-label="contact"><span class="contact-line" aria-hidden="true">contact</span></h2>
             <div class="contact-rows">
               {contactRows.map(row => <div class="contact-row">
                 <button type="button" class="contact-copy" data-copy={row.value} aria-label={row.action + ' ' + row.value}>
