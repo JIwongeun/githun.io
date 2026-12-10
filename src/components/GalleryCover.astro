@@ -413,13 +413,23 @@ const plates = cvSections.flatMap(({ slug, title }) => {
     .print-mount img { filter: none; object-position: center; }
   }
   @media screen and (min-width: 900px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .gallery-cover {
+      --daylight-pass: 8s;
+    }
     .gallery-cover::before {
       content: '';
       position: absolute;
-      inset: 0;
+      inset: -14% -22%;
       z-index: 0;
       pointer-events: none;
-      background: radial-gradient(ellipse 41% 65% at 39% 20%, rgb(82 91 98 / .09), transparent);
+      background:
+        radial-gradient(ellipse 24% 49% at 96% 83%, rgb(76 86 97 / .15), transparent),
+        radial-gradient(ellipse 25% 46% at 5% 76%, rgb(79 89 99 / .14), transparent),
+        radial-gradient(ellipse 36% 59% at 18% 32%, rgb(82 89 94 / .11), transparent),
+        linear-gradient(124deg, rgb(69 81 94 / .23) 8%, rgb(116 126 133 / .035) 25%,
+          rgb(255 251 238 / .48) 34%, rgb(83 93 104 / .08) 46%, rgb(66 79 92 / .22) 57%,
+          rgb(255 253 242 / .40) 73%, rgb(81 90 103 / .11) 89%);
+      animation: gallery-cloud-pass var(--daylight-pass) ease-in-out -1s infinite alternate;
     }
     .gallery-cover::after {
       content: '';
@@ -435,8 +445,12 @@ const plates = cvSections.flatMap(({ slug, title }) => {
         rgb(255 253 241 / .84) 48%, rgb(255 253 245 / .64) 55%,
         rgb(89 98 104 / .075) 69%, transparent 88%);
       mask-image: radial-gradient(ellipse 60% 71% at 50% 23%, black 26%, rgb(0 0 0 / .84) 54%, transparent);
-      animation: skylight-drift 8s ease-in-out -2s infinite alternate;
+      animation: skylight-drift var(--daylight-pass) ease-in-out -2s infinite alternate;
     }
+  }
+  @keyframes gallery-cloud-pass {
+    from { transform: translate(-13%, -6%); }
+    to { transform: translate(13%, 6%); }
   }
   @keyframes skylight-drift {
     from { transform: translate(18%, 1%); }
