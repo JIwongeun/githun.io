@@ -415,35 +415,37 @@ const plates = cvSections.flatMap(({ slug, title }) => {
   @media screen and (min-width: 900px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     .gallery-cover {
       --daylight-pass: 8s;
+      --muted: var(--body-ink);
     }
-    .gallery-cover::before {
-      content: '';
-      position: absolute;
-      inset: -14% -22%;
-      z-index: 0;
-      pointer-events: none;
-      background:
-        radial-gradient(ellipse 24% 49% at 96% 83%, rgb(76 86 97 / .15), transparent),
-        radial-gradient(ellipse 25% 46% at 5% 76%, rgb(79 89 99 / .14), transparent),
-        radial-gradient(ellipse 36% 59% at 18% 32%, rgb(82 89 94 / .11), transparent),
-        linear-gradient(124deg, rgb(69 81 94 / .23) 8%, rgb(116 126 133 / .035) 25%,
-          rgb(255 251 238 / .48) 34%, rgb(83 93 104 / .08) 46%, rgb(66 79 92 / .22) 57%,
-          rgb(255 253 242 / .40) 73%, rgb(81 90 103 / .11) 89%);
-      animation: gallery-cloud-pass var(--daylight-pass) ease-in-out -1s infinite alternate;
-    }
+    /* Both light fields cross the prints and ink in the same coordinates as the wall. */
+    .gallery-cover::before,
     .gallery-cover::after {
       content: '';
       position: absolute;
+      z-index: 4;
+      pointer-events: none;
+      mix-blend-mode: hard-light;
+    }
+    .gallery-cover::before {
+      inset: -14% -22%;
+      background:
+        radial-gradient(ellipse 24% 49% at 96% 83%, rgb(38 43 49 / .15), transparent),
+        radial-gradient(ellipse 25% 46% at 5% 76%, rgb(40 45 50 / .14), transparent),
+        radial-gradient(ellipse 36% 59% at 18% 32%, rgb(41 45 47 / .11), transparent),
+        linear-gradient(124deg, rgb(35 41 47 / .23) 8%, rgb(58 63 67 / .035) 25%,
+          rgb(248 239 219 / .11) 34%, rgb(42 47 52 / .08) 46%, rgb(33 40 46 / .22) 57%,
+          rgb(248 243 227 / .10) 73%, rgb(41 45 52 / .11) 89%);
+      animation: gallery-cloud-pass var(--daylight-pass) ease-in-out -1s infinite alternate;
+    }
+    .gallery-cover::after {
       top: -14%;
       left: 13%;
       width: 53%;
       height: 94%;
-      z-index: 0;
-      pointer-events: none;
       background: linear-gradient(112deg,
-        transparent 10%, rgb(76 85 94 / .15) 32%, rgb(76 85 94 / .11) 38%,
-        rgb(255 253 241 / .84) 48%, rgb(255 253 245 / .64) 55%,
-        rgb(89 98 104 / .075) 69%, transparent 88%);
+        transparent 10%, rgb(38 43 47 / .15) 32%, rgb(38 43 47 / .11) 38%,
+        rgb(252 244 226 / .15) 48%, rgb(250 245 234 / .10) 55%,
+        rgb(45 49 52 / .075) 69%, transparent 88%);
       mask-image: radial-gradient(ellipse 60% 71% at 50% 23%, black 26%, rgb(0 0 0 / .84) 54%, transparent);
       animation: skylight-drift var(--daylight-pass) ease-in-out -2s infinite alternate;
     }
