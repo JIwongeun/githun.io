@@ -87,7 +87,7 @@ export const cvSections: CvSection[] = [
           'Attended regular lab seminars on core concepts in machine learning and deep learning.',
           'Presented reviews of papers on recommender systems and ran movie rating prediction experiments.',
           'Researched ontologies that organize table and text data into shared concepts and relations.',
-          'Designed an agent pipeline linking document retrieval, conversation context, and response generation.',
+          'Designed an agent pipeline that uses retrieved documents and the current chat context to generate responses.',
           'Contributed to a workplace chatbot project using a locally hosted LLM.',
           'Operated Linux servers and managed research pipelines for computational analysis.',
         ],
@@ -113,7 +113,7 @@ export const cvSections: CvSection[] = [
         details: [
           'Contributed to a workplace chatbot using a locally hosted LLM for document search and question answering.',
           'Implemented passage-level search and used file and folder summaries to find relevant material.',
-          'Used conversation history and preferences as context, with clarifying questions for ambiguous requests.',
+          'Used earlier messages and user preferences to interpret requests and asked clarifying questions when needed.',
         ],
       },
       {
@@ -141,7 +141,7 @@ export const cvSections: CvSection[] = [
       },
       {
         title: 'Memory and Cognition',
-        researchQuestion: 'What should an on-device agent remember after a conversation ends?',
+        researchQuestion: 'How should an on-device agent decide which memories to keep, revise, or forget?',
         relatedExperienceIds: ['sava'],
         details: ['Agent memory structures inspired by human cognition for reasoning and action.'],
       },
