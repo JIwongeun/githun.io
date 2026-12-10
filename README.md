@@ -1,6 +1,6 @@
 # Wongeun Ji
 
-An English academic CV on one scrolling page. Each cover photograph links to a CV section. Hover over or focus Wongeun Ji’s name to reveal a portrait and email address. [Visit the CV](https://jiwongeun.github.io/githun.io/).
+An English academic CV on one scrolling page. Each cover photograph links to a CV section. Hover over Wongeun Ji’s name and the period opens into nine pixels. A white panel unfolds below the name, revealing a portrait and contact details typed beside it. Leaving folds the panel back toward the name. Keyboard focus shows the full text, and reduced motion skips the transitions. [Visit the CV](https://jiwongeun.github.io/githun.io/).
 
 ## Run locally
 
@@ -21,8 +21,9 @@ Open the local address printed in the terminal. To preview the static build on t
 - Each research topic pairs a `researchQuestion` with its description. Its `relatedExperienceIds` point to an internship’s `anchor` or a project’s `projectSlug`. Link titles come from those records.
 - Project Experience shows the project description and `featuredContribution` before the expandable notes. The optional `patentApplication` record holds the official title, number, filing date, jurisdiction and contributor role.
 - Edit `src/content/about.md` for the English introduction on the cover, the name, and contact information.
+- The contact panel lays out each full line before typing begins, so letters keep their positions even across a line break. Hover over the contact details or focus a row to reveal the aligned copy controls. After a successful copy, that row shows “Copied” until the panel closes.
 - The cover photographs in `src/components/GalleryCover.astro` use the section titles from `src/data/cv.ts` for their hover text. The introduction links to Research Interests. Academic records and other chapter layouts live in `AcademicSection.astro` and `EditorialSection.astro`.
-- The local development server can display a phone number from `LOCAL_CONTACT_PHONE` in an untracked `.env.local`. It can also serve a PDF from the Desktop documents folder or the absolute path in the `LOCAL_CV_PATH` environment variable. Production builds include only the portrait and email in the contact panel and omit the PDF and its links.
+- The public contact panel shows the portrait and email address. The local development server can also show a phone number from `LOCAL_CONTACT_PHONE` in an untracked `.env.local` and a CV PDF from the Desktop documents folder or the path in `LOCAL_CV_PATH`. Production builds omit the phone number, PDF and PDF links.
 - Shared navigation and the contact footer live in `src/layouts/Layout.astro`. The common page width, margins, typography and reading states live in `src/styles/site.css`.
 
 Previous chapter and project URLs forward to the corresponding anchor on the home page. These redirects replace the history entry so the browser Back button returns to the preceding page.

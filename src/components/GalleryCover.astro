@@ -5,6 +5,10 @@ import { Content as Biography, frontmatter as profile } from '../content/about.m
 import PrintInscription from './PrintInscription.astro';
 
 const localPhone = import.meta.env.DEV ? import.meta.env.LOCAL_CONTACT_PHONE?.trim() : undefined;
+const contactRows = [
+  { label: 'e-mail', value: profile.email, action: 'Copy email address' },
+  ...(localPhone ? [{ label: 'phone number', value: localPhone, action: 'Copy phone number' }] : []),
+];
 
 const photographs = new Map([
   ['education', { image: 'light', description: 'An oblique band of sunlight on pale stone.', width: 873, height: 362 }],
@@ -23,27 +27,24 @@ const plates = cvSections.flatMap(({ slug, title }) => {
       <p class="curator-credit">Curated by</p>
       <h1 id="cover-name">
         <button class="contact-trigger" type="button" aria-expanded="false" aria-controls="contact-card" aria-label={profile.name + ', show contact information'}>
-          <span class="curator-name">{profile.name}<span class="name-period">.</span></span>
-          <span class="contact-cue" aria-hidden="true">Contact</span>
+          <span class="curator-name">{profile.name}<span class="name-period" aria-hidden="true"><span>.</span></span></span>
         </button>
       </h1>
-      <div class="contact-card" id="contact-card" role="region" aria-label="Contact information" hidden>
-        <img class="contact-portrait" src={imagePath(profile.portrait)} alt={profile.name} width="112" height="145" />
-        <div class="contact-content">
-          <div class="contact-row">
-            <span class="contact-label">Email</span>
-            <button type="button" class="contact-copy" data-copy={profile.email} aria-label="Copy email address">
-              <span class="contact-value">{profile.email}</span><span class="copy-action">Copy</span>
-            </button>
+      <div class="contact-slot">
+        <div class="contact-card" id="contact-card" role="region" aria-label="Contact information" hidden>
+          <img class="contact-portrait" src={imagePath(profile.portrait)} alt={profile.name} width="112" height="145" />
+          <div class="contact-content">
+            <h2 class="contact-title" aria-label="context"><span class="contact-line" aria-hidden="true">context</span></h2>
+            <div class="contact-rows">
+              {contactRows.map(row => <div class="contact-row">
+                <button type="button" class="contact-copy" data-copy={row.value} aria-label={row.action + ' ' + row.value}>
+                  <span class="contact-line contact-value" aria-hidden="true"><span class="contact-key">{row.label + ' : '}</span><span class="contact-field">{row.value}</span></span><span class="copy-action" aria-hidden="true">Copy</span>
+                </button>
+              </div>)}
+            </div>
+            <p class="contact-feedback" aria-live="polite" aria-atomic="true"></p>
+            <noscript><p class="contact-manual-copy">Select a contact value to copy it.</p></noscript>
           </div>
-          {localPhone && <div class="contact-row">
-            <span class="contact-label">Phone</span>
-            <button type="button" class="contact-copy" data-copy={localPhone} aria-label="Copy phone number">
-              <span class="contact-value">{localPhone}</span><span class="copy-action">Copy</span>
-            </button>
-          </div>}
-          <p class="contact-feedback" aria-live="polite" aria-atomic="true"></p>
-          <noscript><p class="contact-manual-copy">Select a contact value to copy it.</p></noscript>
         </div>
       </div>
     </div>
@@ -79,6 +80,11 @@ const plates = cvSections.flatMap(({ slug, title }) => {
 <noscript>
   <style is:global>
     .identity-contact:is(:hover, :focus-within) .contact-card[hidden] { display: grid; opacity: 1; transform: none; }
+    @media screen and (min-width: 900px) {
+      .identity-contact:is(:hover, :focus-within) .contact-slot::before {
+        content: ''; position: absolute; inset: -1px 0 0; pointer-events: auto;
+      }
+    }
     .contact-copy .contact-value { user-select: text; cursor: text; }
     .contact-card .copy-action { display: none; }
     .contact-manual-copy { font-size: 12px; color: var(--muted); }
@@ -100,7 +106,7 @@ const plates = cvSections.flatMap(({ slug, title }) => {
     background-position: center;
   }
   .curator-credit { display: none; }
-  .cover-read, .contact-cue, .stone-daylight { display: none; }
+  .cover-read, .stone-daylight { display: none; }
 
   .gallery-hangings {
     position: relative;
@@ -131,27 +137,51 @@ const plates = cvSections.flatMap(({ slug, title }) => {
   .identity-contact { position: relative; width: max-content; max-width: 100%; }
   .contact-trigger { display: inline-block; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
   .contact-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; }
+  .contact-slot { display: contents; }
   .contact-card {
-    position: absolute; top: calc(100% + 22px); left: 0;
+    --card-gap: clamp(8px, 1.3vh, 12px);
+    position: absolute; top: calc(100% + var(--card-gap)); left: 0;
+    z-index: 6;
     display: grid;
-    grid-template-columns: clamp(86px, 7.8vw, 112px) minmax(0, 1fr);
-    align-items: start; gap: 24px;
-    width: min(440px, 35vw);
+    grid-template-columns: clamp(58px, min(5.25vw, 9.8vh), 80px) minmax(0, 1fr);
+    align-items: start; gap: clamp(7px, 1.3vh, 12px) clamp(12px, 1.2vw, 18px);
+    width: clamp(326px, 30vw, 398px);
+    padding: clamp(11px, 1.8vh, 18px) clamp(14px, 1.15vw, 18px);
+    background: #fff;
   }
+  .contact-title {
+    grid-column: 1 / -1;
+    min-height: 1.2em;
+    font: 400 clamp(16px, 1.22vw, 20px)/1.2 'Cascadia Mono', Consolas, monospace;
+  }
+  .contact-line { white-space: pre; }
+  .contact-line :global([data-glyph]) { position: relative; }
+  .contact-line :global([data-pending]) { visibility: hidden; }
+  .contact-line :global([data-caret])::after {
+    content: '';
+    position: absolute;
+    left: 100%; bottom: .14em;
+    width: .56em; height: .98em; margin-left: .08em;
+    background: currentColor;
+    visibility: visible;
+    pointer-events: none;
+  }
+  .contact-line :global([data-caret='before'])::after { left: 0; margin-left: 0; }
+  .contact-content { align-self: center; }
   .contact-card[data-contact-state='open'] { opacity: 1; transform: none; }
   .contact-card[data-contact-state='exiting'] { pointer-events: none; opacity: 0; transform: translateY(-3px); }
   .contact-card[hidden] { display: none; }
-  .contact-card::after { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; }
+  .contact-card::after { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(var(--card-gap) + 1px); }
   .contact-portrait { width: 100%; height: auto; object-fit: cover; }
-  .contact-row + .contact-row { margin-top: 16px; }
-  .contact-label { display: block; color: var(--muted); font-size: 12px; line-height: 1.3; margin-bottom: 4px; }
-  .contact-copy { display: inline-flex; gap: 10px; align-items: baseline; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; line-height: 1.45; text-align: left; cursor: pointer; }
+  .contact-row + .contact-row { margin-top: 2px; }
+  .contact-copy { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: 400 clamp(12px, .92vw, 14px)/1.5 'Cascadia Mono', Consolas, monospace; text-align: left; cursor: pointer; }
   .contact-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-  .contact-value { white-space: nowrap; }
-  .copy-action { flex: 0 0 3.7em; color: var(--accent); font-size: 12px; opacity: 0; }
+  .contact-value { min-height: 1.5em; }
+  .copy-action { color: var(--accent); font: 400 11px/1.2 var(--sans); opacity: 0; }
   .contact-copy:is(:hover, :focus-visible) .copy-action { opacity: 1; }
   .contact-copy:is(:hover, :focus-visible) .contact-value { text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 4px; }
-  .contact-feedback { color: var(--accent); font-size: 12px; line-height: 1.4; min-height: 1.4em; margin-top: 8px; }
+  .contact-feedback { color: var(--accent); font-size: 12px; line-height: 1.4; }
+  .contact-feedback:not(:empty) { margin-top: 4px; }
   .name-period {
     display: inline-block;
     width: .103em; height: .103em;
@@ -163,6 +193,7 @@ const plates = cvSections.flatMap(({ slug, title }) => {
     border-radius: 50%;
     background: var(--ink);
   }
+  .name-period > span { display: none; }
   .identity-contact:is(:hover, :focus-within) .name-period {
     border-radius: 0;
     background: radial-gradient(circle at 46% 46%, var(--accent) 47%, transparent 57%) 0 0 / 33.333% 33.333%;
@@ -264,12 +295,13 @@ const plates = cvSections.flatMap(({ slug, title }) => {
   @media (prefers-reduced-motion: no-preference) {
     .intro-destination { translate: 0 3px; transition: opacity 190ms ease-out, translate 210ms var(--ease); }
     #profile-intro:is(:hover, :focus-within) .intro-destination { translate: none; }
-    .contact-card { transition: opacity 230ms var(--ease), transform 230ms var(--ease); }
-    @starting-style {
-      .contact-card[data-contact-state='open'] { opacity: 0; transform: translateY(-3px); }
-    }
+    .contact-card[data-contact-state='exiting'] { transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
+    .contact-card[data-typed] .contact-line :global([data-caret])::after { animation: contact-caret 1.1s step-end infinite; }
+    .contact-copy[data-copied] .copy-action { animation: copy-reply 150ms steps(6, end); }
     .cover-plate::before { transition: opacity 200ms ease; }
   }
+  @keyframes contact-caret { 50% { opacity: 0; } }
+  @keyframes copy-reply { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
   @media screen and (min-width: 900px) {
     .gallery-cover {
       background-image:
@@ -283,14 +315,98 @@ const plates = cvSections.flatMap(({ slug, title }) => {
     }
     .cover-identity {
       grid-area: 1 / 1;
+      /* Keep the name in the room light and the white contact panel above it. */
+      z-index: auto;
       align-self: stretch;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      justify-content: space-between;
       width: 33.7%;
-      gap: clamp(160px, 17vh, 220px);
+      gap: 0;
       padding: clamp(42px, 10.8vh, 150px) 0 clamp(18px, 4.45vh, 68px);
+    }
+    .identity-contact {
+      flex: 1 0 auto;
+      display: grid;
+      grid-template-rows: max-content max-content minmax(160px, 1fr);
+      width: calc(114% - clamp(14px, 1.35vw, 26px));
+      max-width: none;
+      pointer-events: none;
+    }
+    #profile-intro { flex: 0 0 auto; }
+    .contact-trigger { pointer-events: auto; }
+    .contact-slot {
+      --name-gap: clamp(11px, 1.8vh, 20px);
+      display: block;
+      position: relative;
+      align-self: start;
+      padding-top: var(--name-gap);
+    }
+    /* Keep the path from the name to the card live even as the white surface unfolds. */
+    .contact-slot:has(.contact-card[data-contact-state='open'])::before {
+      content: '';
+      position: absolute;
+      inset: -1px 0 0;
+      pointer-events: auto;
+    }
+    .contact-card {
+      --contact-type: clamp(13px, 1vw, 16px);
+      position: relative;
+      inset: auto;
+      width: 100%;
+      pointer-events: auto;
+      grid-template-columns: clamp(66px, min(6.6vw, 15vh), 106px) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(10px, 1.15vw, 20px);
+      padding: clamp(6px, .85vh, 9px) clamp(10px, 1.1vw, 20px);
+    }
+    .contact-card::after { content: none; }
+    .contact-card[data-contact-state='exiting'] { pointer-events: none; }
+    .contact-portrait { width: 100%; height: auto; object-fit: contain; }
+    .contact-content { min-width: 0; container: contact-details / inline-size; font: 400 var(--contact-type)/1.42 'Cascadia Mono', Consolas, monospace; }
+    .contact-title, .contact-copy { font: inherit; }
+    .contact-title { min-height: 1.42em; margin-bottom: .8em; position: relative; top: -.22em; }
+    .contact-rows {
+      display: grid;
+      width: fit-content; max-width: 100%;
+      grid-template-columns: minmax(0, max-content) 5.5ch;
+      gap: 4px .68em;
+    }
+    .contact-row { display: contents; }
+    .contact-copy { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; }
+    .contact-value { min-width: 0; min-height: 1.42em; white-space: pre-wrap; overflow-wrap: anywhere; padding-right: .64em; }
+    .copy-action { grid-column: 2; justify-self: start; font: inherit; font-size: .85em; line-height: calc(1.42 / .85); }
+    @container contact-details (max-width: 36ch) {
+      .contact-key, .contact-field { display: block; }
+      .copy-action { align-self: end; }
+    }
+    .contact-rows:is(:hover, :focus-within) .copy-action, .contact-copy[data-copied] .copy-action { opacity: 1; }
+    .contact-feedback { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+    .contact-feedback[data-copy-error]:not(:empty) { inset: auto 8px 3px auto; width: auto; height: auto; clip-path: none; padding-inline: 3px; background: #fff; }
+    /* The round stop and the nine pixels share a centre and never reflow the name. */
+    .name-period, .identity-contact:is(:hover, :focus-within) .name-period {
+      position: relative;
+      overflow: visible;
+      line-height: 0;
+      background: none;
+    }
+    .name-period::before, .name-period::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+    .name-period::before { inset: 0; border-radius: 50%; background: var(--ink); }
+    .name-period::after {
+      left: 50%; top: 50%; width: .04em; height: .04em;
+      color: var(--accent); background: currentColor;
+      opacity: 0; transform: translate(-50%, -50%) scale(.58);
+      box-shadow: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0;
+    }
+    .contact-trigger[aria-expanded='true'] .name-period::before { opacity: 0; transform: scale(.35); }
+    .contact-trigger[aria-expanded='true'] .name-period::after {
+      opacity: 1; transform: translate(-50%, -50%) scale(1);
+      box-shadow: -.062em -.062em, 0 -.062em, .062em -.062em,
+        -.062em 0, .062em 0, -.062em .062em, 0 .062em, .062em .062em;
     }
     .curator-credit {
       display: block;
@@ -299,30 +415,8 @@ const plates = cvSections.flatMap(({ slug, title }) => {
       color: var(--body-ink);
     }
     h1 { font-size: clamp(48px, 5.45vw, 118px); letter-spacing: -.048em; line-height: .98; }
-    .contact-trigger { display: flex; flex-direction: column; align-items: flex-start; }
-    .contact-cue {
-      display: inline-flex;
-      align-items: center;
-      gap: .55em;
-      margin-top: 10px;
-      font: 450 13px/1.35 var(--sans);
-      letter-spacing: normal;
-      color: var(--muted);
-    }
-    .contact-cue::after {
-      content: '';
-      width: 5px;
-      height: 5px;
-      border: solid currentColor;
-      border-width: 0 1px 1px 0;
-      transform: translateY(-1px) rotate(45deg);
-    }
-    .contact-trigger[aria-expanded='true'] .contact-cue { color: var(--accent); }
-    .contact-trigger[aria-expanded='true'] .contact-cue::after { transform: translateY(1px) rotate(225deg); }
-    .contact-card {
-      top: calc(100% + 16px);
-      width: min(435px, 31vw);
-    }
+    .curator-credit, .contact-trigger, #profile-intro { position: relative; z-index: 3; }
+    .contact-trigger { display: block; }
     #profile-intro { width: 100%; max-width: 46ch; }
     #profile-intro :global(p:first-child) {
       max-width: 21ch;
@@ -485,6 +579,19 @@ const plates = cvSections.flatMap(({ slug, title }) => {
     to { transform: translate(-16%, -2%); }
   }
   @media screen and (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+    .contact-card[data-contact-state='open'] {
+      clip-path: inset(0);
+      transition: clip-path 400ms cubic-bezier(.2,.7,.22,1), opacity 210ms ease;
+    }
+    @starting-style {
+      .contact-card[data-contact-state='open'] { clip-path: inset(0 0 100%); opacity: .65; }
+    }
+    .contact-card[data-contact-state='exiting'] {
+      clip-path: inset(0 0 100%); opacity: .68; transform: none;
+      transition: clip-path 255ms cubic-bezier(.46,.05,.72,.38), opacity 255ms ease-in;
+    }
+    .name-period::before { transition: transform 220ms var(--ease), opacity 185ms ease; }
+    .name-period::after { transition: box-shadow 350ms var(--ease), transform 320ms var(--ease), opacity 210ms ease; }
     /* Keep daylight off the lettering until its exit fade has finished. */
     .work-position { transition: z-index 0s 140ms; }
     .cover-plate::after { transition: opacity 140ms ease; }
@@ -521,6 +628,8 @@ const plates = cvSections.flatMap(({ slug, title }) => {
   }
   @media print, (forced-colors: active) {
     .name-period { display: inline; color: inherit; margin: 0; background: none; }
+    .name-period > span { display: inline; }
+    .name-period::before, .name-period::after { content: none; }
   }
 </style>
 
@@ -534,27 +643,80 @@ const plates = cvSections.flatMap(({ slug, title }) => {
     const card = identity.querySelector<HTMLElement>('.contact-card')!;
     const feedback = card.querySelector<HTMLElement>('.contact-feedback')!;
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    // Keep the finished lines in layout throughout the reveal, including their final wraps.
+    const lines = Array.from(card.querySelectorAll<HTMLElement>('.contact-line'), el => {
+      const parts = el.children.length ? Array.from(el.children) : [el];
+      const glyphs = parts.flatMap(part => {
+        const letters = Array.from(part.textContent ?? '', character => {
+          const glyph = document.createElement('span');
+          glyph.setAttribute('data-glyph', '');
+          glyph.textContent = character;
+          return glyph;
+        });
+        part.replaceChildren(...letters);
+        return letters;
+      });
+      return { el, glyphs };
+    });
+    let caret: HTMLElement | undefined;
+    let caretLine: HTMLElement | undefined;
+    function placeCaret(row: number, index: number, before = false) {
+      caret?.removeAttribute('data-caret');
+      caretLine?.removeAttribute('data-cursor');
+      caretLine = lines[row].el;
+      caret = lines[row].glyphs[index];
+      caretLine.setAttribute('data-cursor', '');
+      caret.dataset.caret = before ? 'before' : 'after';
+    }
+    let typingTimer: ReturnType<typeof setTimeout> | undefined;
     let pinned = false;
     let closeTimer: ReturnType<typeof setTimeout> | undefined;
     let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
-    function openContact() {
+    function showCompleteText() {
+      clearTimeout(typingTimer);
+      lines.forEach(({ glyphs }) => glyphs.forEach(glyph => glyph.removeAttribute('data-pending')));
+      const last = lines.length - 1;
+      placeCaret(last, lines[last].glyphs.length - 1);
+      card.setAttribute('data-typed', '');
+    }
+    function typeContact() {
+      clearTimeout(typingTimer);
+      card.removeAttribute('data-typed');
+      lines.forEach(({ glyphs }) => glyphs.forEach(glyph => glyph.setAttribute('data-pending', '')));
+      placeCaret(0, 0, true);
+      function write(row: number, index: number) {
+        const { glyphs } = lines[row];
+        glyphs[index].removeAttribute('data-pending');
+        placeCaret(row, index);
+        if (index + 1 < glyphs.length) typingTimer = setTimeout(() => write(row, index + 1), 22);
+        else if (row + 1 < lines.length) typingTimer = setTimeout(() => write(row + 1, 0), 110);
+        else card.setAttribute('data-typed', '');
+      }
+      typingTimer = setTimeout(() => write(0, 0), 85);
+    }
+    function openContact(animate = false) {
       clearTimeout(closeTimer);
       clearTimeout(hideTimer);
+      const alreadyOpen = card.dataset.contactState === 'open';
       card.hidden = false;
       card.inert = false;
       card.removeAttribute('aria-hidden');
       card.dataset.contactState = 'open';
       trigger.setAttribute('aria-expanded', 'true');
+      if (!alreadyOpen && animate && !reducedMotion.matches) typeContact();
+      else if (!alreadyOpen || !animate) showCompleteText();
     }
     function finishContactExit() {
       if (card.dataset.contactState !== 'exiting') return;
       card.hidden = true;
       delete card.dataset.contactState;
       feedback.textContent = '';
+      card.querySelectorAll('[data-copied]').forEach(button => button.removeAttribute('data-copied'));
       card.querySelectorAll('.copy-action').forEach(label => { label.textContent = 'Copy'; });
     }
     function closeContact() {
+      clearTimeout(typingTimer);
       clearTimeout(closeTimer);
       clearTimeout(hideTimer);
       pinned = false;
@@ -564,20 +726,25 @@ const plates = cvSections.flatMap(({ slug, title }) => {
       card.setAttribute('aria-hidden', 'true');
       card.dataset.contactState = 'exiting';
       if (reducedMotion.matches) finishContactExit();
-      else hideTimer = setTimeout(finishContactExit, 250);
+      else hideTimer = setTimeout(finishContactExit, 275);
     }
     reducedMotion.addEventListener('change', () => {
-      if (reducedMotion.matches) { clearTimeout(hideTimer); finishContactExit(); }
+      if (reducedMotion.matches) {
+        clearTimeout(hideTimer);
+        if (card.dataset.contactState === 'open') showCompleteText();
+        finishContactExit();
+      }
     });
-    identity.addEventListener('pointerenter', event => {
-      if (event.pointerType === 'mouse') openContact();
+    identity.addEventListener('pointerenter', () => clearTimeout(closeTimer));
+    trigger.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse') openContact(true);
     });
     identity.addEventListener('pointerleave', () => {
       closeTimer = setTimeout(() => {
         if (!pinned && !identity.querySelector(':focus-visible')) closeContact();
       }, 120);
     });
-    identity.addEventListener('focusin', openContact);
+    identity.addEventListener('focusin', () => openContact());
     identity.addEventListener('focusout', event => {
       if (!(event.relatedTarget instanceof Node) || !identity.contains(event.relatedTarget)) closeContact();
     });
@@ -615,10 +782,12 @@ const plates = cvSections.flatMap(({ slug, title }) => {
         field.remove();
         button.focus({ preventScroll: true });
       }
+      feedback.toggleAttribute('data-copy-error', !copied);
       feedback.textContent = copied
         ? (button.getAttribute('aria-label')!.includes('email') ? 'Email copied.' : 'Phone number copied.')
         : 'Select the contact value and press Ctrl+C.';
       button.querySelector('.copy-action')!.textContent = copied ? 'Copied' : 'Copy';
+      button.toggleAttribute('data-copied', copied);
     }
     card.querySelectorAll<HTMLButtonElement>('.contact-copy').forEach(button => {
       button.addEventListener('click', () => { void copyContact(button); });
