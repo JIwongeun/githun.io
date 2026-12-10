@@ -56,20 +56,22 @@ const plates = cvSections.flatMap(({ slug, title }) => {
   </div>
   <div class="gallery-hangings">
     {plates.map(plate => (
-      <a class={'cover-plate plate-' + plate.image} href={'#' + plate.target}
-        aria-label={plate.title} aria-description={plate.description}>
-        <span class="print-mount">
-          <picture>
-            {plate.image !== 'light' && (
-              <source media="screen and (min-width: 900px) and (prefers-reduced-motion: no-preference)"
-                type="image/webp" srcset={imagePath(plate.image + '-motion')} />
-            )}
-            <img src={imagePath(plate.image)} alt="" width={plate.width} height={plate.height} fetchpriority={plate.image === 'light' ? 'high' : 'auto'} />
-          </picture>
-          {plate.image === 'light' && <span class="stone-daylight" aria-hidden="true"></span>}
-          <PrintInscription text={plate.title} />
-        </span>
-      </a>
+      <div class="work-position">
+        <a class={'cover-plate plate-' + plate.image} href={'#' + plate.target}
+          aria-label={plate.title} aria-description={plate.description}>
+          <span class="print-mount">
+            <picture>
+              {plate.image !== 'light' && (
+                <source media="screen and (min-width: 900px) and (prefers-reduced-motion: no-preference)"
+                  type="image/webp" srcset={imagePath(plate.image + '-motion')} />
+              )}
+              <img src={imagePath(plate.image)} alt="" width={plate.width} height={plate.height} fetchpriority={plate.image === 'light' ? 'high' : 'auto'} />
+            </picture>
+            {plate.image === 'light' && <span class="stone-daylight" aria-hidden="true"></span>}
+            <PrintInscription text={plate.title} />
+          </span>
+        </a>
+      </div>
     ))}
     <a class="cover-read" href="#education"><span class="read-arrow" aria-hidden="true"></span>Read CV</a>
   </div>
@@ -105,6 +107,7 @@ const plates = cvSections.flatMap(({ slug, title }) => {
     z-index: 1;
     grid-area: 1 / 1;
   }
+  .work-position { display: contents; }
   .cover-identity {
     grid-area: 2 / 1;
     align-self: end;
@@ -353,7 +356,28 @@ const plates = cvSections.flatMap(({ slug, title }) => {
     }
     .gallery-hangings {
       grid-area: 1 / 1;
+      z-index: auto;
+    }
+    /* Each print can cross the daylight layer independently. Only the link is interactive. */
+    .work-position {
+      position: absolute;
+      inset: 0;
+      display: block;
       container-type: size;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .work-position:has(> .cover-plate:focus-visible) {
+      z-index: 5;
+      --mount-opacity: 0;
+      transition-delay: 0s;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .work-position:has(> .cover-plate:hover) {
+        z-index: 5;
+        --mount-opacity: 0;
+        transition-delay: 0s;
+      }
     }
     .cover-read {
       position: absolute;
@@ -376,6 +400,7 @@ const plates = cvSections.flatMap(({ slug, title }) => {
     .plate-fold { left: auto; right: 0; top: auto; bottom: 5%; width: min(11.7cqw, 21.3cqh); height: auto; aspect-ratio: 269 / 505; }
     .plate-vellum { left: 59%; top: auto; bottom: 5%; width: min(24cqw, 42.6cqh); height: auto; aspect-ratio: 499 / 351; }
     .cover-plate {
+      pointer-events: auto;
       --cut-x: .75px;
       --cut-y: 1.5px;
       --contact-shadow: 0 2px 2px -1.2px rgb(43 42 37 / .24), 1.5px 5px 7px -4px rgb(43 42 37 / .16);
@@ -391,6 +416,7 @@ const plates = cvSections.flatMap(({ slug, title }) => {
       background: linear-gradient(125deg, #ecece7 0%, #d9d9d1 60%, #a9aaa3 100%);
       transform: translate(var(--cut-x), var(--cut-y));
       box-shadow: var(--contact-shadow);
+      opacity: var(--mount-opacity, 1);
     }
     .plate-light {
       --cut-x: 1px;
@@ -459,6 +485,9 @@ const plates = cvSections.flatMap(({ slug, title }) => {
     to { transform: translate(-16%, -2%); }
   }
   @media screen and (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+    /* Keep daylight off the lettering until its exit fade has finished. */
+    .work-position { transition: z-index 0s 140ms; }
+    .cover-plate::after { transition: opacity 140ms ease; }
     .print-mount { overflow: clip; }
     /* Match the diagonal edge of the daylight already recorded on the stone. */
     .stone-daylight {

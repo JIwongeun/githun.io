@@ -37,6 +37,7 @@ const { text } = Astro.props;
   }
   .inscription-copy, .inscription-measure { grid-area: 1 / 1; align-self: start; }
   @media screen and (min-width: 900px) {
+    .print-inscription { background-color: #fff; }
     :global(.plate-wire) .print-inscription, :global(.plate-fold) .print-inscription {
       padding-inline: clamp(5px, .55vw, 9px);
     }
