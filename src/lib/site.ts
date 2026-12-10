@@ -3,3 +3,4 @@ export function sitePath(path = '') {
 }
 
 export const imagePath = (cover: string) => sitePath('images/' + cover + '.webp');
+export const publicCvPath = sitePath('documents/Wongeun-Ji-CV.pdf');

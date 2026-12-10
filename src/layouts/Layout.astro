@@ -3,8 +3,7 @@ import '@fontsource-variable/dm-sans/wght.css';
 import '@fontsource/instrument-serif/latin-400.css';
 import '@fontsource/instrument-serif/latin-400-italic.css';
 import '../styles/site.css';
-import { sitePath } from '../lib/site';
-import { cvPath } from '../lib/local-cv';
+import { publicCvPath, sitePath } from '../lib/site';
 import { cvSections } from '../data/cv';
 import { frontmatter as profile } from '../content/about.md';
 
@@ -34,7 +33,7 @@ const pageTitle = 'Wongeun Ji — Curriculum Vitae';
             <nav aria-label="CV sections" class="nav-links">
               {cvSections.map(section => <a href={'#' + section.slug}><span>{section.title}</span></a>)}
             </nav>
-            {cvPath && <a class="masthead-pdf" href={cvPath} aria-label="Open curriculum vitae as a PDF">CV (PDF)</a>}
+            <a class="masthead-pdf" href={publicCvPath} target="_blank" rel="noopener" aria-label="Open CV as a PDF in a new tab">CV (PDF)</a>
           </div>
         </header>
         <slot />
@@ -49,7 +48,7 @@ const pageTitle = 'Wongeun Ji — Curriculum Vitae';
         <div class="footer-index">
           <div class="footer-links">
             <a href={profile.github}>GitHub</a>
-            {cvPath && <a href={cvPath}>CV (PDF)</a>}
+            <a href={publicCvPath} target="_blank" rel="noopener" aria-label="Open CV as a PDF in a new tab">CV (PDF)</a>
             <a href="#top">Back to cover <span aria-hidden="true">↑</span></a>
           </div>
           <small>© {profile.name}</small>

@@ -95,7 +95,6 @@ img { display: block; max-width: 100%; }
   .masthead-pdf { display: inline-flex; align-items: center; min-height: 44px; position: relative; padding-left: clamp(16px, 1.8vw, 30px); font-size: 13px; white-space: nowrap; }
   .masthead-pdf::before { content: ''; position: absolute; left: 0; height: 1.15em; border-left: 1px solid var(--line); }
   .masthead-pdf:is(:hover, :focus-visible) { color: var(--accent); text-decoration: underline; text-underline-offset: .28em; }
-  .section-pdf { display: none; }
   .cv-sections { padding-top: clamp(36px, 4.2vw, 72px); }
   .cv-section { padding-block: clamp(54px, 5.2vw, 92px) clamp(62px, 6vw, 104px); }
   .cv-section-heading { margin-bottom: clamp(32px, 3.8vw, 64px); }

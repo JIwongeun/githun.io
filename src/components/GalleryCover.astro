@@ -1,5 +1,5 @@
 ---
-import { imagePath } from '../lib/site';
+import { imagePath, publicCvPath } from '../lib/site';
 import { cvSections } from '../data/cv';
 import { Content as Biography, frontmatter as profile } from '../content/about.md';
 import PrintInscription from './PrintInscription.astro';
@@ -10,15 +10,15 @@ const contactRows = [
   ...(localPhone ? [{ label: 'phone number', value: localPhone, action: 'Copy phone number' }] : []),
 ];
 
-const photographs = new Map([
+const photographs = new Map<string, { image: string; description: string; width: number; height: number; caption?: string }>([
   ['education', { image: 'light', description: 'An oblique band of sunlight on pale stone.', width: 873, height: 362 }],
   ['internships', { image: 'wire', description: 'Two fine shadows crossing a pale surface.', width: 289, height: 286 }],
   ['projects', { image: 'vellum', description: 'A pencil trace beneath translucent paper.', width: 499, height: 351 }],
-  ['research-interests', { image: 'fold', description: 'A thin highlight on a dark fold.', width: 269, height: 505 }],
+  ['honors', { image: 'fold', caption: 'Honors & Others', description: 'A thin highlight on a dark fold.', width: 269, height: 505 }],
 ]);
 const plates = cvSections.flatMap(({ slug, title }) => {
   const photo = photographs.get(slug);
-  return photo ? [{ ...photo, target: slug, title }] : [];
+  return photo ? [{ ...photo, target: slug, title: photo.caption ?? title }] : [];
 });
 ---
 <section class="gallery-cover" id="about" aria-labelledby="cover-name" style={`--stone: url("${imagePath('gallery-wall')}")`}>
@@ -75,7 +75,10 @@ const plates = cvSections.flatMap(({ slug, title }) => {
         </a>
       </div>
     ))}
-    <a class="cover-read" href="#education"><span class="read-arrow" aria-hidden="true"></span>Read CV</a>
+    <div class="cover-links">
+      <a class="cover-read" href="#education"><span class="read-arrow" aria-hidden="true"></span>Read CV</a>
+      <a class="cover-pdf" href={publicCvPath} target="_blank" rel="noopener" aria-label="View CV as a PDF in a new tab">View PDF <span aria-hidden="true">↗</span></a>
+    </div>
   </div>
 </section>
 <noscript>
@@ -108,7 +111,7 @@ const plates = cvSections.flatMap(({ slug, title }) => {
     background-position: center;
   }
   .curator-credit { display: none; }
-  .cover-read, .stone-daylight { display: none; }
+  .cover-links, .stone-daylight { display: none; }
 
   .gallery-hangings {
     position: relative;
@@ -479,21 +482,27 @@ const plates = cvSections.flatMap(({ slug, title }) => {
         transition-delay: 0s;
       }
     }
-    .cover-read {
+    .cover-links {
       position: absolute;
       left: 38.5%;
       bottom: 5%;
       display: inline-flex;
+      gap: clamp(10px, 1.3cqw, 22px);
+    }
+    .cover-links a {
+      display: inline-flex;
       align-items: center;
-      gap: .7em;
+      gap: .4em;
       min-height: 32px;
       font-size: 14px;
+      white-space: nowrap;
+      pointer-events: auto;
     }
     .read-arrow { position: relative; width: 10px; height: 14px; }
     .read-arrow::before, .read-arrow::after { content: ''; position: absolute; }
     .read-arrow::before { left: 4px; top: 0; bottom: 2px; border-left: 1px solid; }
     .read-arrow::after { left: 1px; bottom: 2px; width: 7px; height: 7px; border: solid; border-width: 0 1px 1px 0; transform: rotate(45deg); }
-    .cover-read:is(:hover, :focus-visible) { color: var(--accent); }
+    .cover-links a:is(:hover, :focus-visible) { color: var(--accent); text-decoration: underline; text-underline-offset: .28em; }
     /* The landscape opens the spread. Fold and vellum meet the preface baseline. */
     .plate-light { left: auto; right: 0; top: 8%; width: min(57cqw, 103.7cqh); height: auto; aspect-ratio: 873 / 362; }
     .plate-wire { left: 38.5%; top: 58%; width: min(14cqw, 25cqh); height: auto; aspect-ratio: 289 / 286; }

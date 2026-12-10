@@ -4,7 +4,7 @@ import GalleryCover from '../components/GalleryCover.astro';
 import AcademicSection from '../components/AcademicSection.astro';
 import EditorialSection from '../components/EditorialSection.astro';
 import { cvSections } from '../data/cv';
-import { cvPath } from '../lib/local-cv';
+import { publicCvPath } from '../lib/site';
 ---
 <Layout>
   <GalleryCover slot="cover" />
@@ -14,7 +14,7 @@ import { cvPath } from '../lib/local-cv';
         data-cv-section aria-labelledby={section.slug + '-title'} tabindex="-1">
         <header class="cv-section-heading" data-reveal>
           <h2 id={section.slug + '-title'}>{section.title}</h2>
-          {section.slug === 'education' && cvPath && <a class="text-link section-pdf" href={cvPath}>View CV (PDF)<span aria-hidden="true">↗</span></a>}
+          {section.slug === 'education' && <a class="text-link" href={publicCvPath} target="_blank" rel="noopener" aria-label="View CV as a PDF in a new tab">View CV (PDF)<span aria-hidden="true">↗</span></a>}
         </header>
         {section.slug === 'education' || section.slug === 'internships'
           ? <AcademicSection section={section} />
